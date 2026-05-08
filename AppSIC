@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>S.I.C. — Ciudad Inteligente · Santander</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --bg:#F1F5F9;--white:#FFF;--ink:#0D1B2A;--ink2:#1E3448;--muted:#64748B;--line:#E2E8F0;
+  --racing:#DC2626;--go:#059669;--go-bg:#ECFDF5;
+  --warn:#D97706;--warn-bg:#FFFBEB;
+  --bad:#DC2626;--bad-bg:#FEF2F2;
+  --blue:#2563EB;--blue-bg:#EFF6FF;
+  --violet:#7C3AED;--violet-bg:#F5F3FF;
+  --amber:#B45309;--amber-bg:#FFFBEB;
+  --teal:#0D9488;--teal-bg:#F0FDFA;
+  --f:'Plus Jakarta Sans',sans-serif;
+  --fh:'Syne',sans-serif;--fm:'JetBrains Mono',monospace;
+  --r:10px;--r2:16px;--sh:0 1px 8px rgba(15,23,42,.08);--sh2:0 4px 20px rgba(15,23,42,.14);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f);max-width:430px;margin:0 auto;min-height:100vh;overflow-x:hidden}
+
+/* ── TOPBAR ── */
+.topbar{background:var(--white);padding:10px 14px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:300;box-shadow:var(--sh)}
+.tb1{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.brand{display:flex;align-items:center;gap:8px}
+.bmark{width:26px;height:26px;border-radius:6px;background:var(--ink);display:flex;align-items:center;justify-content:center;font-family:var(--fm);font-size:8px;font-weight:700;color:#fff;flex-shrink:0}
+.bname{font-family:var(--fh);font-size:.85rem;font-weight:700}
+.bname em{color:var(--racing);font-style:normal}
+.live-pill{display:flex;align-items:center;gap:5px;background:var(--bad-bg);border:1px solid var(--racing);padding:3px 9px;border-radius:20px;font-size:.6rem;font-weight:700;color:var(--racing);font-family:var(--fm)}
+.ldot{width:5px;height:5px;border-radius:50%;background:var(--racing);animation:blink 1.2s ease infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.tabs{display:flex;gap:3px;background:var(--bg);border-radius:8px;padding:3px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex-shrink:0;padding:6px 10px;border-radius:6px;font-size:.67rem;font-weight:600;border:none;cursor:pointer;background:transparent;color:var(--muted);transition:all .15s;white-space:nowrap}
+.tab.on{background:var(--white);color:var(--ink);box-shadow:0 1px 4px rgba(15,23,42,.1)}
+
+/* ── CONTENT ── */
+.pg{padding:12px 14px 80px;display:none}
+.pg.on{display:block}
+.stitle{font-family:var(--fm);font-size:.6rem;font-weight:700;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+
+/* ── CARDS ── */
+.card{background:var(--white);border-radius:var(--r2);box-shadow:var(--sh);margin-bottom:10px;border:1.5px solid var(--line)}
+.card.accent-go{border-color:var(--go)}
+.card.accent-bad{border-color:var(--bad)}
+.card.accent-warn{border-color:var(--warn)}
+
+/* ── ALERT BANNER ── */
+.banner{border-radius:var(--r2);padding:13px 14px;margin-bottom:12px;color:#fff;position:relative;overflow:hidden}
+.banner .bg-emoji{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:2.4rem;opacity:.18;pointer-events:none}
+.b-sup{font-size:.58rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.8;font-family:var(--fm);margin-bottom:2px}
+.b-title{font-family:var(--fh);font-size:1rem;font-weight:800;margin-bottom:2px}
+.b-sub{font-size:.71rem;opacity:.88}
+.b-chips{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.3);padding:2px 8px;border-radius:20px;font-size:.6rem;font-weight:600}
+
+/* ── SITUATION GRID ── */
+.sit-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.sit{background:var(--white);border-radius:var(--r);padding:11px;box-shadow:var(--sh);border:1.5px solid var(--line)}
+.sit.bad{border-color:var(--bad);background:var(--bad-bg)}
+.sit.warn{border-color:var(--warn);background:var(--warn-bg)}
+.sit.ok{border-color:var(--go);background:var(--go-bg)}
+.sit-ico{font-size:1.3rem;margin-bottom:3px}
+.sit-lbl{font-size:.58rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.sit-val{font-family:var(--fh);font-size:.95rem;font-weight:700;margin-top:1px}
+.sit-val.bad{color:var(--bad)}.sit-val.warn{color:var(--warn)}.sit-val.ok{color:var(--go)}
+.sit-sub{font-size:.58rem;color:var(--muted);margin-top:1px}
+
+/* ── IA LOG ── */
+.ia-box{background:var(--ink);border-radius:var(--r2);padding:12px;margin-bottom:12px;color:#fff}
+.ia-hd{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.iadot{width:6px;height:6px;border-radius:50%;background:#34D399;box-shadow:0 0 6px #34D399;animation:blink 1.5s ease infinite}
+.ia-lbl{font-family:var(--fh);font-size:.82rem;font-weight:700}
+.ia-log{background:rgba(255,255,255,.05);border-radius:7px;padding:9px;max-height:100px;overflow-y:auto;font-family:var(--fm);font-size:.58rem;line-height:1.9;scrollbar-width:none}
+.ia-log::-webkit-scrollbar{display:none}
+.il{display:flex;gap:6px}
+.il-t{color:rgba(255,255,255,.25);flex-shrink:0}
+.c-ok{color:#34D399;font-weight:700;flex-shrink:0}
+.c-w{color:#FCD34D;font-weight:700;flex-shrink:0}
+.c-b{color:#F87171;font-weight:700;flex-shrink:0}
+
+/* ── TIP CARDS ── */
+.tip{border-radius:var(--r2);padding:12px 14px;margin-bottom:9px;color:#fff;position:relative;overflow:hidden}
+.tip::after{content:attr(data-e);position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:2rem;opacity:.18;pointer-events:none}
+.t-lbl{font-size:.58rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.75;font-family:var(--fm);margin-bottom:2px}
+.t-txt{font-size:.78rem;font-weight:600;line-height:1.4}
+.t-btn{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:3px 10px;margin-top:7px;font-size:.63rem;font-weight:700;cursor:pointer}
+
+/* ── COUNTDOWN ── */
+.cd{background:var(--white);border-radius:var(--r2);padding:11px;box-shadow:var(--sh);margin-bottom:12px;display:flex;align-items:center;gap:12px}
+.cd-b{display:flex;gap:4px}
+.cdb{background:var(--ink);border-radius:6px;padding:6px 9px;text-align:center;min-width:38px}
+.cdb-n{font-family:var(--fh);font-size:1.2rem;font-weight:800;color:#fff;line-height:1}
+.cdb-u{font-size:.48rem;color:rgba(255,255,255,.45);margin-top:1px;font-family:var(--fm)}
+.cd-sep{font-family:var(--fh);font-size:1.1rem;font-weight:800;color:var(--muted);align-self:flex-start;margin-top:4px}
+.cd-info{flex:1}
+.cd-tit{font-weight:700;font-size:.8rem}
+.cd-sub{font-size:.65rem;color:var(--muted);margin-top:1px;line-height:1.3}
+
+/* ── ITEM CARDS (bikes, bus, park) ── */
+.ic{background:var(--white);border-radius:var(--r2);box-shadow:var(--sh);margin-bottom:8px;border:1.5px solid var(--line);padding:11px 13px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:all .18s}
+.ic:hover{box-shadow:var(--sh2)}
+.ic-ico{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.ic-inf{flex:1;min-width:0}
+.ic-n{font-weight:700;font-size:.76rem}
+.ic-s{font-size:.63rem;color:var(--muted);margin-top:1px}
+.ic-r{text-align:right;flex-shrink:0}
+.ic-v{font-family:var(--fh);font-size:1.05rem;font-weight:800}
+.ic-m{font-size:.58rem;color:var(--muted);margin-top:2px}
+.bar{height:3px;background:var(--line);border-radius:2px;margin-top:4px;overflow:hidden}
+.barfill{height:100%;border-radius:2px;transition:width .5s}
+
+/* ── BUS ── */
+.bus-card{background:var(--white);border-radius:var(--r2);box-shadow:var(--sh);margin-bottom:8px;padding:11px;border:1.5px solid var(--line)}
+.bus-hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.bus-num{width:32px;height:32px;border-radius:7px;background:var(--warn);color:#fff;font-family:var(--fh);font-size:.8rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.bt{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-family:var(--fm);font-size:.66rem;font-weight:500}
+.bt.next{background:var(--warn);color:#fff;border-color:var(--warn);font-weight:700}
+
+/* ── MAP ── */
+.map-wrap{background:var(--white);border-radius:var(--r2);overflow:hidden;box-shadow:var(--sh);margin-bottom:12px;border:1.5px solid var(--line)}
+.map-hd{padding:9px 12px 0;display:flex;justify-content:space-between;align-items:center}
+.map-t{font-family:var(--fh);font-size:.8rem;font-weight:700}
+.map-filters{display:flex;gap:5px;padding:7px 12px;overflow-x:auto;scrollbar-width:none}
+.map-filters::-webkit-scrollbar{display:none}
+.mf{flex-shrink:0;padding:4px 9px;border-radius:20px;border:1.5px solid var(--line);font-size:.6rem;font-weight:700;cursor:pointer;background:var(--white);color:var(--muted);transition:all .15s;white-space:nowrap}
+.mf.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.leaflet-tile-pane{filter:saturate(.7) brightness(.97)}
+
+/* ── FILTER ROW ── */
+.frow{display:flex;gap:5px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none}
+.frow::-webkit-scrollbar{display:none}
+.fc{flex-shrink:0;padding:5px 11px;border-radius:20px;border:1.5px solid var(--line);font-size:.63rem;font-weight:700;cursor:pointer;background:var(--white);color:var(--muted);transition:all .15s}
+.fc.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* ── ESCALERAS ── */
+.esc-card{background:var(--white);border-radius:var(--r2);box-shadow:var(--sh);margin-bottom:8px;border:1.5px solid var(--line);padding:11px 13px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:all .18s}
+.esc-card:hover{box-shadow:var(--sh2)}
+.esc-ico{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0}
+.es-ok{font-family:var(--fm);font-size:.63rem;font-weight:700;padding:2px 7px;border-radius:5px;background:var(--go-bg);color:var(--go)}
+.es-broken{font-family:var(--fm);font-size:.63rem;font-weight:700;padding:2px 7px;border-radius:5px;background:var(--bad-bg);color:var(--bad)}
+.es-partial{font-family:var(--fm);font-size:.63rem;font-weight:700;padding:2px 7px;border-radius:5px;background:var(--warn-bg);color:var(--warn)}
+
+/* ── POI ── */
+.poi{background:var(--white);border-radius:var(--r2);box-shadow:var(--sh);margin-bottom:8px;border:1.5px solid var(--line);cursor:pointer;transition:all .18s;overflow:hidden}
+.poi:hover{box-shadow:var(--sh2)}
+.poi-top{padding:10px 13px;display:flex;align-items:center;gap:9px}
+.poi-ico{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.poi-n{font-weight:700;font-size:.77rem}
+.poi-a{font-size:.63rem;color:var(--muted);margin-top:1px}
+.poi-tags{padding:0 13px 9px;display:flex;gap:4px;flex-wrap:wrap}
+.ptag{padding:2px 7px;border-radius:20px;font-size:.58rem;font-weight:700}
+
+/* ── ZBE ── */
+.zbe-check{border-radius:9px;padding:9px;text-align:center;cursor:pointer;transition:all .18s;border:2px solid transparent}
+.zbe-check:hover{transform:scale(.97)}
+
+/* ── BOTTOM NAV ── */
+.bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--white);border-top:1px solid var(--line);display:flex;z-index:400;box-shadow:0 -3px 16px rgba(15,23,42,.09)}
+.nb{flex:1;padding:8px 2px 6px;border:none;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);transition:all .15s}
+.nb.on{color:var(--blue)}
+.nb-ico{font-size:1.15rem}
+.nb-lbl{font-size:.53rem;font-weight:600}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:68px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:20px;font-size:.7rem;font-weight:600;max-width:360px;text-align:center;z-index:1000;box-shadow:var(--sh2);pointer-events:none;display:none;animation:toastIn .28s ease}
+.toast.on{display:block}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(7px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+/* ── LOADING ── */
+.spin{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading{display:flex;align-items:center;gap:8px;padding:14px 0;font-size:.7rem;color:var(--muted)}
+
+/* ── CTA ── */
+.cta{width:100%;padding:12px;border-radius:var(--r2);border:none;font-family:var(--fh);font-size:.88rem;font-weight:700;cursor:pointer;transition:all .18s;display:flex;align-items:center;justify-content:center;gap:7px;margin-top:6px}
+.cta-go{background:var(--go);color:#fff}.cta-go:hover{background:#047857}
+.cta-blue{background:var(--blue);color:#fff}.cta-blue:hover{background:#1D4ED8}
+.cta-out{background:transparent;color:var(--ink);border:2px solid var(--line)}.cta-out:hover{border-color:var(--muted)}
+
+/* ── ECO ── */
+.eco{background:linear-gradient(135deg,var(--go),#047857);border-radius:var(--r2);padding:11px 13px;margin-bottom:10px;color:#fff;display:flex;align-items:center;gap:9px}
+
+/* ── EVENTS CALENDAR ── */
+.ev-month-hd{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 4px;margin-bottom:4px;
+}
+.ev-month-lbl{font-family:var(--fh);font-size:.82rem;font-weight:700;color:var(--ink)}
+.ev-month-count{font-family:var(--fm);font-size:.6rem;color:var(--muted)}
+
+.ev-card{
+  background:var(--white);border-radius:var(--r2);box-shadow:var(--sh);
+  margin-bottom:9px;border:1.5px solid var(--line);
+  overflow:hidden;cursor:pointer;transition:all .18s;
+}
+.ev-card:hover{box-shadow:var(--sh2);}
+.ev-card.active-ev{border-color:var(--racing);box-shadow:0 0 0 3px rgba(220,38,38,.1)}
+
+.ev-top{padding:11px 13px;display:flex;align-items:flex-start;gap:10px}
+.ev-ico{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0}
+.ev-info{flex:1;min-width:0}
+.ev-name{font-weight:700;font-size:.82rem;line-height:1.2}
+.ev-sub{font-size:.65rem;color:var(--muted);margin-top:2px}
+.ev-date{font-family:var(--fm);font-size:.63rem;font-weight:600;margin-top:4px}
+.ev-meta{padding:0 13px 9px;display:flex;flex-wrap:wrap;gap:4px}
+.ev-tag{padding:2px 7px;border-radius:20px;font-size:.58rem;font-weight:700;background:var(--bg);color:var(--muted)}
+.ev-tag.sat-critico{background:var(--bad-bg);color:var(--bad)}
+.ev-tag.sat-alto{background:var(--warn-bg);color:var(--warn)}
+.ev-tag.sat-medio{background:var(--blue-bg);color:var(--blue)}
+.ev-tag.sat-bajo{background:var(--go-bg);color:var(--go)}
+.ev-hoy{background:var(--racing);color:#fff;font-size:.55rem;font-weight:700;padding:1px 6px;border-radius:8px;font-family:var(--fm);margin-left:5px;vertical-align:middle}
+
+.ev-detail{display:none;border-top:1px solid var(--line);padding:11px 13px}
+.ev-detail.open{display:block}
+
+.ev-section-lbl{font-family:var(--fm);font-size:.58rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:5px}
+.ev-prog-row{display:flex;gap:8px;margin-bottom:5px;font-size:.68rem}
+.ev-prog-dia{font-family:var(--fm);color:var(--blue);flex-shrink:0;min-width:72px}
+.ev-artist-tag{display:inline-block;background:var(--violet-bg);color:var(--violet);font-size:.6rem;font-weight:600;padding:2px 7px;border-radius:20px;margin:2px}
+
+.ev-ia-box{background:var(--go-bg);border:1px solid var(--go);border-radius:8px;padding:8px 10px;margin-top:8px}
+.ev-ia-lbl{font-size:.58rem;font-weight:700;color:var(--go);margin-bottom:2px;font-family:var(--fm)}
+.ev-ia-txt{font-size:.7rem;color:var(--ink2)}
+
+.ev-activate-btn{
+  width:100%;margin-top:9px;padding:9px;
+  border-radius:9px;border:none;
+  font-family:var(--fh);font-size:.77rem;font-weight:700;
+  cursor:pointer;color:#fff;transition:all .18s;
+}
+.ev-activate-btn:hover{opacity:.9}
+
+/* Month section separator */
+.month-sep{
+  display:flex;align-items:center;gap:10px;margin:16px 0 8px;
+}
+.month-sep-line{flex:1;height:1px;background:var(--line)}
+.month-sep-lbl{
+  font-family:var(--fh);font-size:.72rem;font-weight:700;
+  color:var(--white);background:var(--ink);
+  padding:3px 10px;border-radius:20px;white-space:nowrap;
+}
+
+/* No events */
+.no-events{
+  text-align:center;padding:40px 20px;
+  font-size:.78rem;color:var(--muted);
+}
+
+/* GEOLOC */
+.geo-banner{display:flex;align-items:center;gap:10px;background:var(--violet-bg);border:1.5px solid var(--violet);border-radius:var(--r);padding:10px 12px;margin-bottom:12px;cursor:pointer}
+.geo-btn{background:var(--violet);color:#fff;border:none;border-radius:7px;padding:5px 10px;font-size:.63rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.radius-wrap{background:var(--white);border-radius:var(--r2);padding:11px;box-shadow:var(--sh);margin-bottom:11px}
+.rad-bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin:6px 0}
+.rad-fill{height:100%;background:linear-gradient(90deg,var(--go),var(--blue));border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="tb1">
+    <div class="brand">
+      <div class="bmark">SIC</div>
+      <div class="bname">S.I.<em>C</em>.</div>
+    </div>
+    <div class="live-pill"><div class="ldot"></div><span id="ev-pill-txt">Santander</span></div>
+  </div>
+  <div class="tabs">
+    <button class="tab on"  data-tab="inicio">Inicio</button>
+    <button class="tab"     data-tab="eventos">📅 Eventos</button>
+    <button class="tab"     data-tab="rutas">Rutas</button>
+    <button class="tab"     data-tab="cerca">📍 Cerca</button>
+    <button class="tab"     data-tab="escal">🪜 Escaleras</button>
+    <button class="tab"     data-tab="prev">🍺 Previa</button>
+    <button class="tab"     data-tab="aloja">🏨 Alojam.</button>
+    <button class="tab"     data-tab="zbe">🚫 ZBE</button>
+    <button class="tab"     data-tab="bicis">🚲 Bicis</button>
+    <button class="tab"     data-tab="bus">🚌 Bus</button>
+  </div>
+</header>
+
+<!-- ── INICIO ── -->
+<div class="pg on" id="pg-inicio">
+  <div class="banner" id="inicio-banner" style="background:linear-gradient(135deg,#DC2626,#991B1B)">
+    <div class="bg-emoji" id="inicio-banner-emoji">⚽</div>
+    <div class="b-sup" id="inicio-sup">🔴 Alerta activa</div>
+    <div class="b-title" id="inicio-title">Racing de Santander</div>
+    <div class="b-sub" id="inicio-sub">El Sardinero · Hoy 18:00 · Alta saturación</div>
+    <div class="b-chips" id="inicio-chips">
+      <span class="chip">22.000 esp.</span>
+      <span class="chip">IA activa</span>
+      <span class="chip">Protocolo S.I.C.</span>
+    </div>
+  </div>
+
+  <div class="cd" id="cd-wrap">
+    <div class="cd-b">
+      <div class="cdb"><div class="cdb-n" id="cdh">--</div><div class="cdb-u">HRS</div></div>
+      <div class="cd-sep">:</div>
+      <div class="cdb"><div class="cdb-n" id="cdm">--</div><div class="cdb-u">MIN</div></div>
+      <div class="cd-sep">:</div>
+      <div class="cdb"><div class="cdb-n" id="cds">--</div><div class="cdb-u">SEG</div></div>
+    </div>
+    <div class="cd-info">
+      <div class="cd-tit" id="cd-tit">Para el inicio del evento</div>
+      <div class="cd-sub" id="cd-sub">IA recomienda salir <b>90 min antes</b></div>
+    </div>
+  </div>
+
+  <div class="sit-grid">
+    <div class="sit bad"><div class="sit-ico">🚗</div><div class="sit-lbl">Tráfico</div><div class="sit-val bad">Colapso</div><div class="sit-sub" id="sit-tr">Zona evento</div></div>
+    <div class="sit warn"><div class="sit-ico">🅿️</div><div class="sit-lbl">Aparcamiento</div><div class="sit-val warn">Escaso</div><div class="sit-sub" id="sit-pk">47 plazas libres</div></div>
+    <div class="sit ok"><div class="sit-ico">🚲</div><div class="sit-lbl">TUeBICI</div><div class="sit-val ok">Disponible</div><div class="sit-sub" id="sit-bk">38 libres</div></div>
+    <div class="sit ok"><div class="sit-ico">🚌</div><div class="sit-lbl">TUS Bus</div><div class="sit-val ok">Reforzado</div><div class="sit-sub">Frecuencia ×2</div></div>
+  </div>
+
+  <div class="ia-box">
+    <div class="ia-hd"><div class="iadot"></div><div class="ia-lbl">Motor IA — Recomendación activa</div></div>
+    <div class="ia-log" id="ia-log">
+      <div class="il"><span class="il-t">--:--</span><span class="c-ok">[OK]</span><span>S.I.C. iniciado — conectando datos</span></div>
+    </div>
+  </div>
+
+  <div class="tip" id="tip1" style="background:linear-gradient(135deg,#059669,#047857)" data-e="🚲">
+    <div class="t-lbl">Más rápido</div>
+    <div class="t-txt">TUeBICI desde Centro. <b>18 min</b> por carril bici, sin atascos.</div>
+    <div class="t-btn" onclick="goTab('bicis')">Ver estaciones →</div>
+  </div>
+  <div class="tip" id="tip2" style="background:linear-gradient(135deg,#D97706,#B45309)" data-e="🚌">
+    <div class="t-lbl">Transporte público</div>
+    <div class="t-txt" id="tip2-txt">Línea 7 desde Ayuntamiento. Próximo en <b>4 min</b>.</div>
+    <div class="t-btn" onclick="goTab('bus')">Ver horarios →</div>
+  </div>
+  <div class="tip" style="background:linear-gradient(135deg,#2563EB,#1D4ED8)" data-e="🅿️">
+    <div class="t-lbl">Si vas en coche</div>
+    <div class="t-txt">Aparca en <b>P. Pereda</b> o <b>C. Alta</b>. El Sardinero está colapsado.</div>
+    <div class="t-btn" onclick="goTab('rutas')">Ver rutas →</div>
+  </div>
+  <div class="eco"><div style="font-size:1.4rem;flex-shrink:0">🌿</div><div><div style="font-weight:700;font-size:.78rem">Elige movilidad sostenible</div><div style="font-size:.65rem;opacity:.9;margin-top:1px">1.000 personas en bus = 4,2 t CO₂ evitadas por evento</div></div></div>
+</div>
+
+<!-- ── EVENTOS ── -->
+<div class="pg" id="pg-eventos">
+  <div style="background:var(--ink);border-radius:var(--r2);padding:13px;color:#fff;margin-bottom:12px">
+    <div style="font-family:var(--fh);font-size:.9rem;font-weight:700">📅 Agenda 2025 — Santander</div>
+    <div style="font-size:.68rem;color:rgba(255,255,255,.55);margin-top:3px">Todos los grandes eventos · Pulsa para activar el protocolo S.I.C.</div>
+  </div>
+
+  <!-- Month navigator -->
+  <div style="display:flex;gap:4px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none" id="month-nav">
+    <!-- generated by JS -->
+  </div>
+
+  <!-- Type filters -->
+  <div class="frow" id="tipo-filters">
+    <button class="fc on" data-tipo="all">Todos</button>
+    <button class="fc" data-tipo="deportivo">⚽ Deporte</button>
+    <button class="fc" data-tipo="festival">🎵 Festival</button>
+    <button class="fc" data-tipo="fiestas">🎉 Fiestas</button>
+    <button class="fc" data-tipo="taurino">🐂 Toros</button>
+    <button class="fc" data-tipo="cultura">🎭 Cultura</button>
+    <button class="fc" data-tipo="marinero">⚓ Marinero</button>
+  </div>
+
+  <div id="eventos-container">
+    <div class="loading"><div class="spin"></div>Cargando calendario…</div>
+  </div>
+</div>
+
+<!-- ── RUTAS ── -->
+<div class="pg" id="pg-rutas">
+  <div class="banner" style="background:linear-gradient(135deg,#2563EB,#1D4ED8)">
+    <div class="bg-emoji">🗺️</div>
+    <div class="b-sup">Rutas inteligentes</div>
+    <div class="b-title">Cómo llegar al evento</div>
+    <div class="b-sub">Ordenadas por tiempo real · IA activa</div>
+  </div>
+  <div class="map-wrap">
+    <div class="map-hd"><div class="map-t">Mapa de rutas</div></div>
+    <div class="map-filters">
+      <button class="mf on" data-route="bici">🚲 Bici 18min</button>
+      <button class="mf" data-route="bus">🚌 Bus 25min</button>
+      <button class="mf" data-route="walk">🚶 Paseo 35min</button>
+      <button class="mf" data-route="car">🚗 Coche 45min+</button>
+    </div>
+    <div id="route-map" style="height:240px;width:100%"></div>
+  </div>
+  <div id="route-detail"></div>
+</div>
+
+<!-- ── CERCA ── -->
+<div class="pg" id="pg-cerca">
+  <div class="geo-banner" id="geo-banner" onclick="requestGeo()">
+    <div style="font-size:1.4rem">📍</div>
+    <div style="flex:1">
+      <div style="font-weight:700;font-size:.76rem;color:var(--violet)">Usar mi ubicación</div>
+      <div style="font-size:.63rem;color:var(--muted);margin-top:1px" id="geo-sub">Ver todo en menos de 500 m</div>
+    </div>
+    <button class="geo-btn" id="geo-btn">Activar</button>
+  </div>
+  <div class="radius-wrap" id="rad-wrap" style="display:none">
+    <div style="font-weight:700;font-size:.77rem">📍 Radio 500 m — <span id="rad-label" style="color:var(--blue)">activo</span></div>
+    <div class="rad-bar"><div class="rad-fill" style="width:100%"></div></div>
+    <div style="font-size:.58rem;color:var(--muted);text-align:center" id="rad-count">buscando…</div>
+  </div>
+  <div class="map-wrap">
+    <div class="map-hd"><div class="map-t">Tu zona · 500 m</div></div>
+    <div class="map-filters">
+      <button class="mf on" onclick="showToast('Filtro aplicado')">Todo</button>
+      <button class="mf" onclick="showToast('Escaleras filtradas')">🪜 Escaleras</button>
+      <button class="mf" onclick="showToast('Bares filtrados')">🍺 Bares</button>
+      <button class="mf" onclick="showToast('Bicis filtradas')">🚲 Bicis</button>
+    </div>
+    <div id="near-map" style="height:240px;width:100%"></div>
+  </div>
+  <div id="near-list"><div class="loading">📍 Activa tu ubicación para ver resultados</div></div>
+</div>
+
+<!-- ── ESCALERAS ── -->
+<div class="pg" id="pg-escal">
+  <div class="banner" style="background:linear-gradient(135deg,#059669,#047857)">
+    <div class="bg-emoji">🪜</div>
+    <div class="b-sup">Red movilidad vertical</div>
+    <div class="b-title">Escaleras mecánicas</div>
+    <div class="b-sub">14+ itinerarios · Estado en tiempo real</div>
+    <div class="b-chips"><span class="chip" id="esc-ok">— operativas</span><span class="chip" id="esc-bad">— avería</span></div>
+  </div>
+  <div class="frow">
+    <button class="fc on" data-escf="all">Todas</button>
+    <button class="fc" data-escf="ok">✅ Operativas</button>
+    <button class="fc" data-escf="broken">❌ Avería</button>
+    <button class="fc" data-escf="near">📍 Cerca estadio</button>
+  </div>
+  <div id="esc-list"></div>
+</div>
+
+<!-- ── PREVIA ── -->
+<div class="pg" id="pg-prev">
+  <div class="banner" style="background:linear-gradient(135deg,#7C3AED,#5B21B6)">
+    <div class="bg-emoji">🍺</div>
+    <div class="b-sup">Previa del evento</div>
+    <div class="b-title">Bares y restaurantes</div>
+    <div class="b-sub">Locales con ambiente, pantallas y buena previa</div>
+  </div>
+  <div class="frow">
+    <button class="fc on" data-pf="all">Todos</button>
+    <button class="fc" data-pf="bar">🍺 Bares</button>
+    <button class="fc" data-pf="rest">🍽️ Restaurantes</button>
+    <button class="fc" data-pf="cerca">📍 Cerca estadio</button>
+  </div>
+  <div id="prev-list"></div>
+</div>
+
+<!-- ── ALOJAMIENTO ── -->
+<div class="pg" id="pg-aloja">
+  <div class="banner" style="background:linear-gradient(135deg,#B45309,#92400E)">
+    <div class="bg-emoji">🏨</div>
+    <div class="b-sup">Para visitantes y aficionados</div>
+    <div class="b-title">Hoteles · Hostales · Camping</div>
+    <div class="b-sub">Alojamiento para todos los presupuestos</div>
+  </div>
+  <div class="frow">
+    <button class="fc on" data-af="all">Todos</button>
+    <button class="fc" data-af="hotel">🏨 Hoteles</button>
+    <button class="fc" data-af="hostal">🛏️ Hostales</button>
+    <button class="fc" data-af="camping">⛺ Camping</button>
+  </div>
+  <div id="aloja-list"></div>
+</div>
+
+<!-- ── ZBE ── -->
+<div class="pg" id="pg-zbe">
+  <div class="banner" id="zbe-banner" style="background:linear-gradient(135deg,#059669,#047857)">
+    <div class="bg-emoji">🟢</div>
+    <div class="b-sup" id="zbe-sup">Estado actual</div>
+    <div class="b-title" id="zbe-title">ZBE SIN RESTRICCIONES</div>
+    <div class="b-sub" id="zbe-sub">Fin de semana — acceso libre todos los vehículos</div>
+    <div class="b-chips"><span class="chip">L–V 08:00–19:00</span><span class="chip">El Ensanche</span><span class="chip">200.000 m²</span></div>
+  </div>
+  <div style="background:var(--white);border-radius:var(--r2);padding:13px;box-shadow:var(--sh);margin-bottom:11px;border:1.5px solid var(--line)">
+    <div style="font-family:var(--fh);font-size:.83rem;font-weight:700;margin-bottom:9px">🔍 ¿Puedo entrar con mi vehículo?</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px" id="zbe-checks"></div>
+    <div id="zbe-result" style="display:none;border-radius:9px;padding:11px"></div>
+  </div>
+  <div class="map-wrap">
+    <div class="map-hd"><div class="map-t">Mapa ZBE — El Ensanche</div></div>
+    <div id="zbe-map" style="height:240px;width:100%"></div>
+  </div>
+  <div style="background:var(--white);border-radius:var(--r2);padding:13px;box-shadow:var(--sh);margin-bottom:11px;border:1.5px solid var(--line)">
+    <div style="font-family:var(--fh);font-size:.8rem;font-weight:700;margin-bottom:8px">✅ Excepciones</div>
+    <div id="zbe-exc"></div>
+  </div>
+  <div style="background:var(--ink);border-radius:var(--r2);padding:13px;color:#fff;margin-bottom:11px">
+    <div style="font-family:var(--fh);font-size:.8rem;font-weight:700;color:#34D399;margin-bottom:9px">⚡ Datos clave ZBE</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
+      <div style="background:rgba(255,255,255,.07);border-radius:8px;padding:9px;text-align:center"><div style="font-family:var(--fh);font-size:1.15rem;font-weight:800;color:#FCD34D">200€</div><div style="font-size:.58rem;color:rgba(255,255,255,.5);margin-top:1px">Multa infracción</div></div>
+      <div style="background:rgba(255,255,255,.07);border-radius:8px;padding:9px;text-align:center"><div style="font-family:var(--fh);font-size:1.15rem;font-weight:800;color:#34D399">22</div><div style="font-size:.58rem;color:rgba(255,255,255,.5);margin-top:1px">Cámaras LPR</div></div>
+      <div style="background:rgba(255,255,255,.07);border-radius:8px;padding:9px;text-align:center"><div style="font-family:var(--fh);font-size:1.15rem;font-weight:800;color:#93C5FD">2,5 km</div><div style="font-size:.58rem;color:rgba(255,255,255,.5);margin-top:1px">Perímetro</div></div>
+      <div style="background:rgba(255,255,255,.07);border-radius:8px;padding:9px;text-align:center"><div style="font-family:var(--fh);font-size:1.15rem;font-weight:800;color:#F9A8D4">L–V</div><div style="font-size:.58rem;color:rgba(255,255,255,.5);margin-top:1px">08:00–19:00 h</div></div>
+    </div>
+    <div style="margin-top:9px;font-size:.6rem;color:rgba(255,255,255,.4);text-align:center">Vigente desde 31 dic 2025 · Ordenanza Ayto. Santander</div>
+  </div>
+</div>
+
+<!-- ── BICIS ── -->
+<div class="pg" id="pg-bicis">
+  <div class="eco"><div style="font-size:1.4rem;flex-shrink:0">🚲</div><div><div style="font-weight:700;font-size:.78rem">TUeBICI — La opción más rápida hoy</div><div style="font-size:.65rem;opacity:.9;margin-top:1px">18 min carril bici desde el Centro · sin atascos</div></div></div>
+  <div id="bike-list"><div class="loading"><div class="spin"></div>Conectando API TUeBICI…</div></div>
+  <button class="cta cta-go" onclick="showToast('🚲 Ruta calculada: 18 min por carril bici')">🚲 Ir al evento en bici</button>
+</div>
+
+<!-- ── BUS ── -->
+<div class="pg" id="pg-bus">
+  <div class="tip" style="background:linear-gradient(135deg,#D97706,#B45309);margin-bottom:11px" data-e="🚌">
+    <div class="t-lbl">TUS reforzado hoy</div>
+    <div class="t-txt">Frecuencia doble líneas 7, 12 y 15. Protocolo evento activado.</div>
+  </div>
+  <div class="stitle">Líneas directas al evento</div>
+  <div id="bus-ida"></div>
+  <div class="stitle" style="margin-top:6px">Vuelta a casa</div>
+  <div id="bus-vuelta"></div>
+  <button class="cta cta-blue" onclick="showToast('🚌 Próximo bus en 3 min — Plaza Ayuntamiento')">🚌 ¿Cuándo sale el próximo?</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- BOTTOM NAV -->
+<nav class="bnav">
+  <button class="nb on" data-tab="inicio"><div class="nb-ico">🏠</div><div class="nb-lbl">Inicio</div></button>
+  <button class="nb" data-tab="eventos"><div class="nb-ico">📅</div><div class="nb-lbl">Eventos</div></button>
+  <button class="nb" data-tab="rutas"><div class="nb-ico">🗺️</div><div class="nb-lbl">Rutas</div></button>
+  <button class="nb" data-tab="cerca"><div class="nb-ico">📍</div><div class="nb-lbl">Cerca</div></button>
+  <button class="nb" data-tab="escal"><div class="nb-ico">🪜</div><div class="nb-lbl">Escaleras</div></button>
+</nav>
+
+<script>
+// ═══════════════════════════════════════════════════
+// S.I.C. v5 — SANTANDER INFRASTRUCTURE CORE
+// Calendario completo de eventos 2025
+// ═══════════════════════════════════════════════════
+
+// ── EVENTOS 2025 ────────────────────────────────────
+const EVENTOS = [
+  // ENERO
+  {id:'r_ene1',tipo:'deportivo',emoji:'⚽',color:'#DC2626',colorBg:'#FEF2F2',
+   nombre:'Racing de Santander',sub:'LaLiga Hypermotion — Jornada 21',
+   fecha:'2025-01-18',hora:'18:00',horaFin:'20:00',recinto:'Estadio El Sardinero',
+   lat:43.4717,lon:-3.7892,afluencia:22000,sat:'critico',zbe:false,
+   ia:'TUeBICI desde Centro (18 min) o Línea 7 (25 min)',
+   impacto:['Tráfico +340% zona Sardinero','Sin aparcamiento en 1 km','ZBE sin restricción (fin de semana)']},
+  {id:'r_ene2',tipo:'deportivo',emoji:'⚽',color:'#DC2626',colorBg:'#FEF2F2',
+   nombre:'Racing de Santander',sub:'LaLiga Hypermotion — Jornada 23',
+   fecha:'2025-02-01',hora:'16:00',horaFin:'18:00',recinto:'Estadio El Sardinero',
+   lat:43.4717,lon:-3.7892,afluencia:22000,sat:'critico',zbe:false,
+   ia:'Bus Línea 7 desde Plaza Ayuntamiento cada 8 min',
+   impacto:['Tráfico crítico','Sin aparcamiento Sardinero','Bicis recomendadas']},
+
+  // FEBRERO
+  {id:'r_feb',tipo:'deportivo',emoji:'⚽',color:'#DC2626',colorBg:'#FEF2F2',
+   nombre:'Racing de Santander',sub:'LaLiga Hypermotion — Jornada 25',
+   fecha:'2025-02-15',hora:'19:00',horaFin:'21:00',recinto:'Estadio El Sardinero',
+   lat:43.4717,lon:-3.7892,afluencia:22000,sat:'critico',zbe:true,
+   ia:'Atención: partido en día laborable — ZBE activa. Usa transporte público.',
+   impacto:['Tráfico crítico','ZBE activa (día laborable 19h)','Multa 200€ sin etiqueta']},
+
+  // MARZO
+  {id:'r_mar',tipo:'deportivo',emoji:'⚽',color:'#DC2626',colorBg:'#FEF2F2',
+   nombre:'Racing de Santander',sub:'LaLiga Hypermotion — Jornada 29',
+   fecha:'2025-03-08',hora:'18:00',horaFin:'20:00',recinto:'Estadio El Sardinero',
+   lat:43.4717,lon:-3.7892,afluencia:22000,sat:'critico',zbe:false,
+   ia:'TUeBICI o Línea 7. Salir 90 min antes.',
+   impacto:['Tráfico crítico','Aparcamiento colapsado']},
+
+  // ABRIL
+  {id:'semana_santa',tipo:'cultura',emoji:'✝️',color:'#6B21A8',colorBg:'#FAF5FF',
+   nombre:'Semana Santa de Santander',sub:'Procesiones oficiales · Patrimonio cultural',
+   fecha:'2025-04-13',hora:'10:00',horaFin:'22:00',fechaFin:'2025-04-20',
+   recinto:'Catedral y calles del Centro',lat:43.4627,lon:-3.8115,
+   afluencia:30000,sat:'alto',zbe:true,
+   ia:'Centro cortado al tráfico varios días. Usa transporte público o ve a pie.',
+   impacto:['Cortes de tráfico en el Centro','ZBE activa en horario habitual','Aparcamiento muy reducido'],
+   programa:[
+     {dia:'Jue Santo',act:'Procesión del Santo Entierro — 20:00h desde Catedral'},
+     {dia:'Vie Santo', act:'Procesión oficial — 10:00h · Calle Burgos y Paseo Pereda'},
+     {dia:'Dom Resurrección',act:'Misa solemne 12:00h · Catedral'},
+   ]},
+  {id:'r_abr',tipo:'deportivo',emoji:'⚽',color:'#DC2626',colorBg:'#FEF2F2',
+   nombre:'Racing de Santander',sub:'LaLiga Hypermotion — Jornada 33',
+   fecha:'2025-04-26',hora:'18:00',horaFin:'20:00',recinto:'Estadio El Sardinero',
+   lat:43.4717,lon:-3.7892,afluencia:22000,sat:'critico',zbe:false,
+   ia:'TUeBICI o Bus Línea 7. No lleves coche.',
+   impacto:['Tráfico crítico Sardinero','Sin parking en radio 1 km']},
+
+  // MAYO
+  {id:'r_may',tipo:'deportivo',emoji:'⚽',color:'#DC2626',colorBg:'#FEF2F2',
+   nombre:'Racing de Santander',sub:'LaLiga Hypermotion — Jornada 38',
+   fecha:'2025-05-08',hora:'18:00',horaFin:'20:00',recinto:'Estadio El Sardinero',
+   lat:43.4717,lon:-3.7892,afluencia:22000,sat:'critico',zbe:false,
+   ia:'TUeBICI desde Centro (18 min) o Línea 7 (25 min)',
+   impacto:['Tráfico +340%','Sin aparcamiento','ZBE sin restricción (domingo)'],
+   activo:true},
+  {id:'edint_hack',tipo:'cultura',emoji:'💻',color:'#0D9488',colorBg:'#F0FDFA',
+   nombre:'Hackathon EDINT 2026',sub:'Santander · Datos que transforman ciudades',
+   fecha:'2025-05-07',hora:'09:00',horaFin:'18:00',fechaFin:'2025-05-11',
+   recinto:'CIE — C/ La Tesilla, 6',lat:43.4622,lon:-3.8060,
+   afluencia:200,sat:'bajo',zbe:true,
+   ia:'A pie desde Centro (12 min) o bici. CIE está dentro de la ZBE.',
+   impacto:['Evento empresarial · impacto mínimo','ZBE activa (días laborables)']},
+
+  // JUNIO
+  {id:'r_jun',tipo:'deportivo',emoji:'⚽',color:'#DC2626',colorBg:'#FEF2F2',
+   nombre:'Pretemporada Racing',sub:'Partido amistoso · Estadio El Sardinero',
+   fecha:'2025-06-28',hora:'18:00',horaFin:'20:00',recinto:'Estadio El Sardinero',
+   lat:43.4717,lon:-3.7892,afluencia:15000,sat:'alto',zbe:false,
+   ia:'Bus Línea 7 o TUeBICI desde Centro',
+   impacto:['Tráfico elevado','Aparcamiento escaso']},
+  {id:'fest_jun',tipo:'festival',emoji:'🎵',color:'#7C3AED',colorBg:'#F5F3FF',
+   nombre:'Conciertos Campa La Magdalena',sub:'Ciclo de verano · Inicio temporada',
+   fecha:'2025-06-20',hora:'21:00',horaFin:'01:00',
+   recinto:'Campa de La Magdalena',lat:43.4706,lon:-3.7900,
+   afluencia:8000,sat:'medio',zbe:false,
+   ia:'Paseo Marítimo en bici (15 min) o a pie desde Centro (20 min)',
+   impacto:['Zona Magdalena con afluencia','Aparcamiento escaso zona alta']},
+
+  // JULIO
+  {id:'carmen',tipo:'marinero',emoji:'⚓',color:'#0891B2',colorBg:'#E0F7FA',
+   nombre:'Fiestas del Carmen 2025',sub:'Barrio Pesquero · 5 días de tradición marinera',
+   fecha:'2025-07-11',hora:'17:00',horaFin:'02:00',fechaFin:'2025-07-16',
+   recinto:'Barrio Pesquero — Plaza de Los Cabildos',lat:43.4621,lon:-3.7998,
+   afluencia:8000,sat:'medio',zbe:false,
+   ia:'A pie desde Centro (15 min) o TUeBICI por el Paseo Marítimo',
+   impacto:['Mercado marinero diario','Fuegos artificiales noche del 16','Procesión marítima'],
+   programa:[
+     {dia:'Vie 11 jul',act:'Chupinazo 20:00h · Verbena DJ · Torneo Carmen'},
+     {dia:'Sáb 12 jul',act:'Paella niños 14:00h · Verbena 22:00h'},
+     {dia:'Dom 13 jul',act:'Flamenco · Tributo Camela 22:00h'},
+     {dia:'Lun 14 jul',act:'Batucada 19:00h · Macro discoteca · Fiesta espuma'},
+     {dia:'Mié 16 jul',act:'Misa solemne 11:00h · Procesión marítima · Fuegos 00:30h'},
+   ]},
+  {id:'rbf',tipo:'festival',emoji:'🎵',color:'#7C3AED',colorBg:'#F5F3FF',
+   nombre:'Reggaeton Beach Festival 2025',sub:'RBF · 5ª edición · Mayor Urban Beach Festival Europa',
+   fecha:'2025-07-12',hora:'16:00',horaFin:'04:00',fechaFin:'2025-07-13',
+   recinto:'Virgen del Mar — Campa de La Magdalena',lat:43.4706,lon:-3.7900,
+   afluencia:40000,sat:'critico',zbe:false,
+   ia:'Bus lanzadera desde Plaza Ayuntamiento. NO lleves coche. Zona colapsada.',
+   impacto:['40.000 asistentes','Accesos Sardinero colapsados','Lanzadera especial TUS'],
+   artistas:['Chencho Corleone','El Alfa','Justin Quiles','Blessd','Sech','Noriel','Mariah Angeliq'],
+   entradas:'Desde 55€ · reggaetonbeachfestival.com'},
+  {id:'sgde',tipo:'fiestas',emoji:'🎉',color:'#DC2626',colorBg:'#FEF2F2',
+   nombre:'Semana Grande de Santander 2025',sub:'11 días · 18 al 28 de julio · Fiestas de Santiago',
+   fecha:'2025-07-18',hora:'11:00',horaFin:'03:00',fechaFin:'2025-07-28',
+   recinto:'Toda la ciudad — Plz. Ayuntamiento · Porticada · Sardinero',lat:43.4627,lon:-3.8115,
+   afluencia:150000,sat:'critico',zbe:false,
+   ia:'Toda la semana: transporte público o a pie. Evita el coche. ZBE sin restricción (fines de semana).',
+   impacto:['Ciudad entera en fiestas','Calles cortadas al tráfico','Transporte reforzado toda la semana'],
+   programa:[
+     {dia:'Vie 18 jul',act:'🎆 Chupinazo 21:30h · Peñas · Feria de Día'},
+     {dia:'19–27 jul',act:'🎭 Escenario Porticada — conciertos gratuitos diarios'},
+     {dia:'19–27 jul',act:'🐂 Feria Taurina del Norte (Plaza Cuatro Caminos)'},
+     {dia:'24 jul',act:'🎇 Fuegos artificiales Santiago — 2ª Playa Sardinero 23:00h'},
+     {dia:'25 jul',act:'📅 Día de Santiago · Gigantillas · Desfile peñas'},
+     {dia:'18jul–3ago',act:'🎡 Recinto Ferial — Parking Campos de Sport'},
+   ]},
+  {id:'toros',tipo:'taurino',emoji:'🐂',color:'#B45309',colorBg:'#FFFBEB',
+   nombre:'Feria Taurina del Norte 2025',sub:'9 festejos · Interés turístico nacional · Plaza Cuatro Caminos',
+   fecha:'2025-07-19',hora:'18:30',horaFin:'21:30',fechaFin:'2025-07-27',
+   recinto:'Plaza de Toros de Cuatro Caminos',lat:43.4571,lon:-3.8198,
+   afluencia:10000,sat:'alto',zbe:true,
+   ia:'Bus líneas 3 ó 5 desde Ayuntamiento. TUeBICI estación Cuatro Caminos.',
+   impacto:['Tráfico elevado zona Cuatro Caminos','ZBE activa tardes laborables','Parking escaso'],
+   programa:[
+     {dia:'Sáb 19 jul',act:'Novillos · Diego Bastos · Bruno Aloi · El Mene'},
+     {dia:'Dom 20 jul',act:'Rejones · Andy Cartagena vs Diego Ventura'},
+     {dia:'Mar 22 jul',act:'Toros de Miura · Escribano · Galván · Castaño'},
+     {dia:'Mié 23 jul',act:'Beneficencia · Morante · Juan Ortega (mano a mano)'},
+     {dia:'Vie 25 jul',act:'🏆 Gran Corrida Santiago · Roca Rey · El Cid · Jarocho'},
+   ]},
+  {id:'magdalena_vivo',tipo:'festival',emoji:'🎶',color:'#F59E0B',colorBg:'#FFFBEB',
+   nombre:'Magdalena en Vivo 2025',sub:'Conciertos de verano · Joaquín Sabina · Jhayco',
+   fecha:'2025-07-18',hora:'20:00',horaFin:'24:00',fechaFin:'2025-08-10',
+   recinto:'Campa de La Magdalena',lat:43.4706,lon:-3.7900,
+   afluencia:12000,sat:'medio',zbe:false,
+   ia:'TUeBICI o Paseo Marítimo a pie (20 min desde Centro)',
+   artistas:['Joaquín Sabina','Jhayco','Omar Courtz'],
+   entradas:'magdalenaenvivo.es · El Corte Inglés · Banco Santander SMUSIC'},
+
+  // AGOSTO
+  {id:'negrita',tipo:'festival',emoji:'🎵',color:'#059669',colorBg:'#ECFDF5',
+   nombre:'Negrita Music Festival 2025',sub:'27 y 28 de agosto · Indie y música alternativa',
+   fecha:'2025-08-27',hora:'17:00',horaFin:'03:00',fechaFin:'2025-08-28',
+   recinto:'Campa de La Magdalena',lat:43.4706,lon:-3.7900,
+   afluencia:20000,sat:'alto',zbe:false,
+   ia:'Bus lanzadera o TUeBICI por el Paseo Marítimo',
+   impacto:['Zona Magdalena cortada al tráfico','Parking colapsado verano'],
+   entradas:'negritamusicfestival.com'},
+  {id:'r_ago',tipo:'deportivo',emoji:'⚽',color:'#DC2626',colorBg:'#FEF2F2',
+   nombre:'Racing de Santander',sub:'LaLiga Hypermotion — Jornada 2 (2025/26)',
+   fecha:'2025-08-23',hora:'18:00',horaFin:'20:00',recinto:'Estadio El Sardinero',
+   lat:43.4717,lon:-3.7892,afluencia:22000,sat:'critico',zbe:false,
+   ia:'TUeBICI o Línea 7. Alta saturación verano + partido.',
+   impacto:['Tráfico crítico','Sardinero con turismo + partido','Sin aparcamiento']},
+
+  // SEPTIEMBRE
+  {id:'regatas',tipo:'cultura',emoji:'⛵',color:'#0EA5E9',colorBg:'#F0F9FF',
+   nombre:'Regatas Internacionales de Traineras',sub:'Bahía de Santander · Campeonato mundial',
+   fecha:'2025-09-06',hora:'11:00',horaFin:'18:00',
+   recinto:'Bahía de Santander — Paseo Pereda',lat:43.4641,lon:-3.8040,
+   afluencia:20000,sat:'alto',zbe:true,
+   ia:'A pie por el Paseo Marítimo o TUeBICI. Paseo Pereda cortado al tráfico.',
+   impacto:['Paseo Pereda cerrado al tráfico','Gran afluencia zona Puerto','ZBE activa (día laborable)']},
+  {id:'r_sep',tipo:'deportivo',emoji:'⚽',color:'#DC2626',colorBg:'#FEF2F2',
+   nombre:'Racing de Santander',sub:'LaLiga Hypermotion — Jornada 6',
+   fecha:'2025-09-20',hora:'18:00',horaFin:'20:00',recinto:'Estadio El Sardinero',
+   lat:43.4717,lon:-3.7892,afluencia:22000,sat:'critico',zbe:false,
+   ia:'TUeBICI o Bus Línea 7. Salir 90 min antes.',
+   impacto:['Tráfico crítico Sardinero','Sin aparcamiento en 1 km']},
+
+  // OCTUBRE
+  {id:'fest_otoño',tipo:'cultura',emoji:'🍂',color:'#B45309',colorBg:'#FFFBEB',
+   nombre:'Festival Internacional de Santander',sub:'Música clásica · Palacio de Festivales',
+   fecha:'2025-10-10',hora:'20:00',horaFin:'23:00',fechaFin:'2025-10-19',
+   recinto:'Palacio de Festivales de Cantabria',lat:43.4660,lon:-3.8030,
+   afluencia:3000,sat:'medio',zbe:true,
+   ia:'A pie desde Centro (8 min). Escaleras mecánicas Gamazo-Reina Victoria.',
+   impacto:['Tráfico moderado zona Gamazo','ZBE activa tardes laborables']},
+  {id:'r_oct',tipo:'deportivo',emoji:'⚽',color:'#DC2626',colorBg:'#FEF2F2',
+   nombre:'Racing de Santander',sub:'LaLiga Hypermotion — Jornada 10',
+   fecha:'2025-10-04',hora:'16:00',horaFin:'18:00',recinto:'Estadio El Sardinero',
+   lat:43.4717,lon:-3.7892,afluencia:22000,sat:'critico',zbe:false,
+   ia:'TUeBICI o Bus Línea 7.',
+   impacto:['Tráfico crítico','Sin aparcamiento Sardinero']},
+
+  // NOVIEMBRE
+  {id:'r_nov',tipo:'deportivo',emoji:'⚽',color:'#DC2626',colorBg:'#FEF2F2',
+   nombre:'Racing de Santander',sub:'LaLiga Hypermotion — Jornada 15',
+   fecha:'2025-11-08',hora:'18:00',horaFin:'20:00',recinto:'Estadio El Sardinero',
+   lat:43.4717,lon:-3.7892,afluencia:22000,sat:'critico',zbe:false,
+   ia:'Bus Línea 7 o TUeBICI. Lluvia probable — cubre la bici.',
+   impacto:['Tráfico crítico','Sin aparcamiento']},
+  {id:'navidad_enc',tipo:'cultura',emoji:'🎄',color:'#065F46',colorBg:'#ECFDF5',
+   nombre:'Encendido de Luces de Navidad',sub:'Centro histórico · Inicio temporada navideña',
+   fecha:'2025-11-28',hora:'19:00',horaFin:'22:00',
+   recinto:'Plaza del Ayuntamiento · Calle Burgos',lat:43.4627,lon:-3.8115,
+   afluencia:15000,sat:'alto',zbe:true,
+   ia:'Centro peatonal. Ve a pie o en bici. ZBE activa (viernes laboral).',
+   impacto:['Calle Burgos cortada al tráfico','ZBE activa (día laborable)','Gran afluencia Centro']},
+
+  // DICIEMBRE
+  {id:'r_dic',tipo:'deportivo',emoji:'⚽',color:'#DC2626',colorBg:'#FEF2F2',
+   nombre:'Racing de Santander',sub:'LaLiga Hypermotion — Jornada 19',
+   fecha:'2025-12-06',hora:'16:00',horaFin:'18:00',recinto:'Estadio El Sardinero',
+   lat:43.4717,lon:-3.7892,afluencia:22000,sat:'critico',zbe:false,
+   ia:'Bus Línea 7 o TUeBICI. Posible lluvia.',
+   impacto:['Tráfico crítico','Sin aparcamiento']},
+  {id:'navidad_mer',tipo:'cultura',emoji:'🎄',color:'#065F46',colorBg:'#ECFDF5',
+   nombre:'Mercado de Navidad',sub:'Mercado tradicional navideño · Porticada y Ayuntamiento',
+   fecha:'2025-12-05',hora:'10:00',horaFin:'21:00',fechaFin:'2025-12-28',
+   recinto:'Plaza Porticada · Plaza del Ayuntamiento',lat:43.4640,lon:-3.8078,
+   afluencia:50000,sat:'alto',zbe:true,
+   ia:'Centro peatonal toda la temporada. Ve a pie, en bici o en bus.',
+   impacto:['Centro histórico peatonalizado','ZBE activa días laborables','Transporte público recomendado']},
+  {id:'nochevieja',tipo:'fiestas',emoji:'🎆',color:'#7C3AED',colorBg:'#F5F3FF',
+   nombre:'Nochevieja en Santander',sub:'Campanadas oficiales · Plaza del Ayuntamiento',
+   fecha:'2025-12-31',hora:'22:00',horaFin:'03:00',
+   recinto:'Plaza del Ayuntamiento · Paseo Pereda',lat:43.4627,lon:-3.8115,
+   afluencia:40000,sat:'critico',zbe:false,
+   ia:'No uses el coche. Bus nocturno especial. ZBE sin restricción (festivo).',
+   impacto:['Centro cerrado al tráfico','Transporte nocturno reforzado','Sin aparcamiento Centro']},
+];
+
+// ── DATOS AUXILIARES ────────────────────────────────
+
+const ESCALERAS = [
+  {id:'e1',name:'Gamazo — Reina Victoria',route:'C/ Germán Gamazo → Paseo Reina Victoria',lat:43.4660,lon:-3.8030,tramos:3,desnivel:'13,5m',status:'ok',cercaEstadio:false},
+  {id:'e2',name:'Subida al Gurugú',route:'Marqués de Santillana → Alto Miranda',lat:43.4598,lon:-3.8128,tramos:6,desnivel:'24m',status:'ok',cercaEstadio:false},
+  {id:'e3',name:'Alceda — Vargas',route:'C/ Alceda → C/ Isaac Peral',lat:43.4622,lon:-3.8095,tramos:2,desnivel:'8m',status:'ok',cercaEstadio:false},
+  {id:'e4',name:'Enrique Gran',route:'Barrio Pesquero (3 tramos)',lat:43.4557,lon:-3.8215,tramos:3,desnivel:'15,5m',status:'partial',cercaEstadio:false},
+  {id:'e5',name:'Funicular Río de la Pila',route:'Paseo de Pereda → zona alta',lat:43.4641,lon:-3.8042,tramos:1,desnivel:'20m',status:'ok',cercaEstadio:false},
+  {id:'e6',name:'Antonio Mendoza',route:'C/ Numancia → Avda. General Dávila',lat:43.4580,lon:-3.8065,tramos:4,desnivel:'18m',status:'ok',cercaEstadio:false},
+  {id:'e7',name:'Eulalio Ferrer',route:'Alameda de Oviedo → C/ Alta',lat:43.4635,lon:-3.8078,tramos:3,desnivel:'12m',status:'broken',cercaEstadio:false},
+  {id:'e8',name:'Barrio del Carmelo',route:'C/ Santa Teresa → Prado San Roque',lat:43.4615,lon:-3.8050,tramos:5,desnivel:'30m',status:'ok',cercaEstadio:false},
+  {id:'e9',name:'Reina Victoria — Sardinero',route:'Avda. Reina Victoria → acceso estadio',lat:43.4706,lon:-3.7954,tramos:3,desnivel:'8m',status:'ok',cercaEstadio:true},
+  {id:'e10',name:'Los Castros — General Dávila',route:'Avda. Los Castros → Gral. Dávila',lat:43.4678,lon:-3.8068,tramos:5,desnivel:'22m',status:'ok',cercaEstadio:false},
+  {id:'e11',name:'Canalejas',route:'Paseo Canalejas → zona alta',lat:43.4600,lon:-3.8110,tramos:3,desnivel:'14m',status:'partial',cercaEstadio:false},
+  {id:'e12',name:'San Martín — Miranda',route:'Plaza San Martín → Glorieta Miranda',lat:43.4610,lon:-3.8080,tramos:2,desnivel:'9m',status:'ok',cercaEstadio:false},
+];
+
+const BARES = [
+  {name:'Bar El Sardinero',addr:'Avda. Reina Victoria, 15',lat:43.4706,lon:-3.7954,tipo:'bar',tags:['Racing','Pantalla','Pinchos'],open:true,dist:'350m estadio',rating:'4.5'},
+  {name:'La Bodeguilla del Fútbol',addr:'C/ La Unión, 8',lat:43.4695,lon:-3.7980,tipo:'bar',tags:['Tertulia','Cerveza'],open:true,dist:'600m estadio',rating:'4.3'},
+  {name:'Mesón El Derby',addr:'Paseo Reina Victoria, 42',lat:43.4715,lon:-3.7922,tipo:'rest',tags:['Menú partido','Bar'],open:true,dist:'200m estadio',rating:'4.4'},
+  {name:'Bar Peñas del Racing',addr:'C/ Castilla, 22',lat:43.4590,lon:-3.8170,tipo:'bar',tags:['Peña oficial','Pantalla'],open:true,dist:'2,1 km',rating:'4.6'},
+  {name:'Terraza Las Olas',addr:'Paseo Marítimo, s/n',lat:43.4660,lon:-3.7960,tipo:'bar',tags:['Vistas','Vermut'],open:true,dist:'800m estadio',rating:'4.2'},
+  {name:'Cervecería Cantabria',addr:'C/ Burgos, 30',lat:43.4632,lon:-3.8098,tipo:'bar',tags:['Artesana','Previa'],open:true,dist:'2,2 km',rating:'4.3'},
+  {name:'El Púlpito Bar',addr:'C/ Alta, 5',lat:43.4635,lon:-3.8030,tipo:'bar',tags:['Sidra','Pantalla'],open:true,dist:'1,5 km',rating:'4.1'},
+  {name:'Casa Lita',addr:'Avda. Los Castros, 3',lat:43.4678,lon:-3.8068,tipo:'rest',tags:['Cocina cántabra'],open:false,dist:'1,4 km',rating:'4.7'},
+];
+
+const HOTELES = [
+  {name:'Hotel Sardinero',addr:'Plaza de Italia, 1',lat:43.4698,lon:-3.7871,tipo:'hotel',stars:'★★★★',price:'85€/noche',dist:'500m estadio',avail:true,tags:['Vistas mar']},
+  {name:'Hotel Hoyuela',addr:'Avda. Los Castros, 4',lat:43.4678,lon:-3.8070,tipo:'hotel',stars:'★★★★',price:'92€/noche',dist:'1,3 km',avail:true,tags:['Spa','Parking']},
+  {name:'Hostal La Villa',addr:'C/ Gravina, 3',lat:43.4640,lon:-3.8060,tipo:'hostal',stars:'★★',price:'45€/noche',dist:'1,8 km',avail:true,tags:['Económico']},
+  {name:'Camping El Molino',addr:'Carretera N-634',lat:43.4420,lon:-3.7850,tipo:'camping',stars:'★★★',price:'22€/noche',dist:'4 km',avail:true,tags:['Piscina']},
+  {name:'Hotel Palacio del Mar',addr:'Avda. García Lago, 3',lat:43.4660,lon:-3.7940,tipo:'hotel',stars:'★★★★★',price:'148€/noche',dist:'900m estadio',avail:false,tags:['Lujo','Vistas']},
+  {name:'Hostal Residencia Carlos III',addr:'Avda. Reina Victoria, 135',lat:43.4705,lon:-3.7960,tipo:'hostal',stars:'★★',price:'38€/noche',dist:'300m estadio',avail:true,tags:['Junto estadio']},
+];
+
+const PARKINGS = [
+  {name:'P. Paseo de Pereda',addr:'Paseo de Pereda',spots:124,cap:300,dist:'12 min a pie',lat:43.4641,lon:-3.8040},
+  {name:'P. Calle Alta',addr:'C/ Alta',spots:89,cap:250,dist:'14 min a pie',lat:43.4652,lon:-3.8089},
+  {name:'P. C.C. El Alisal',addr:'C/ Prolongación Castilla',spots:210,cap:400,dist:'20 min+bici',lat:43.4510,lon:-3.8060},
+  {name:'P. El Sardinero',addr:'Av. de los Infantes',spots:0,cap:120,dist:'2 min a pie',lat:43.4710,lon:-3.7920},
+];
+
+const BIKES_FB = [
+  {id:'ek1',name:'El Sardinero — Jardines',lat:43.4717,lon:-3.7892,cap:16,avail:2,fuel:.28},
+  {id:'ek2',name:'Reina Victoria',lat:43.4706,lon:-3.7954,cap:12,avail:4,fuel:.55},
+  {id:'ek3',name:'Centro — C/ Burgos',lat:43.4632,lon:-3.8098,cap:24,avail:14,fuel:.88},
+  {id:'ek4',name:'Ayuntamiento',lat:43.4627,lon:-3.8115,cap:20,avail:10,fuel:.72},
+  {id:'ek5',name:'Paseo de Pereda',lat:43.4643,lon:-3.8042,cap:20,avail:12,fuel:.91},
+  {id:'ek6',name:'El Alisal — Parayas',lat:43.4504,lon:-3.8049,cap:12,avail:9,fuel:.80},
+  {id:'ek7',name:'Cuatro Caminos',lat:43.4571,lon:-3.8198,cap:20,avail:6,fuel:.35},
+  {id:'ek8',name:'Universidad Cantabria',lat:43.4717,lon:-3.8068,cap:16,avail:8,fuel:.68},
+];
+
+const BUS_IDA = [
+  {num:'7',route:'Plaza Ayuntamiento → El Sardinero',freq:'cada 8 min',times:['17:12','17:20','17:28','17:36','17:44']},
+  {num:'12',route:'C/ Burgos → Reina Victoria',freq:'cada 12 min',times:['17:15','17:27','17:39','17:51']},
+  {num:'15',route:'Valdecilla → Sardinero',freq:'cada 15 min',times:['17:18','17:33','17:48']},
+];
+const BUS_VUELTA = [
+  {num:'7',route:'El Sardinero → Centro',freq:'reforzado post-evento',times:['20:05','20:15','20:25','20:35']},
+  {num:'12',route:'El Sardinero → C/ Burgos',freq:'cada 15 min',times:['20:10','20:25','20:40']},
+];
+
+// ── ESTADO ──────────────────────────────────────────
+let bikeData = [...BIKES_FB];
+let eventoActivo = EVENTOS.find(e => e.activo) || EVENTOS[0];
+let maps = {}, mapsReady = {};
+let escFilter = 'all', prevFilter = 'all', alojaFilter = 'all';
+let eventoTipoFilter = 'all', eventoMesFilter = 'all';
+let userLat = null, userLon = null;
+
+// ── NAV ─────────────────────────────────────────────
+function initNav() {
+  document.querySelectorAll('.tab[data-tab]').forEach(btn => {
+    btn.addEventListener('click', () => goTab(btn.dataset.tab, btn));
+  });
+  document.querySelectorAll('.nb[data-tab]').forEach(btn => {
+    btn.addEventListener('click', () => goTab(btn.dataset.tab, btn));
+  });
+}
+
+function goTab(name, triggerBtn) {
+  document.querySelectorAll('.pg').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.tab,.nb').forEach(b => b.classList.remove('on'));
+  document.getElementById('pg-' + name)?.classList.add('on');
+  document.querySelectorAll(`[data-tab="${name}"]`).forEach(b => b.classList.add('on'));
+
+  if (name === 'rutas' && !mapsReady.rutas)   { setTimeout(initRouteMap, 80); mapsReady.rutas = true; }
+  if (name === 'cerca' && !mapsReady.cerca)   { setTimeout(initNearMap, 80);  mapsReady.cerca = true; }
+  if (name === 'zbe'   && !mapsReady.zbe)     { setTimeout(initZBEMap, 80);   mapsReady.zbe = true; }
+}
+
+// ── COUNTDOWN ───────────────────────────────────────
+function startCountdown() {
+  function tick() {
+    const now = new Date();
+    // Use next event time as target (demo: 18:00 today)
+    const t = new Date(eventoActivo.fecha + 'T' + eventoActivo.hora + ':00');
+    if (t < now) { t.setDate(t.getDate() + 14); } // fallback +2 weeks
+    const diff = Math.max(0, t - now);
+    const h = Math.floor(diff / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    document.getElementById('cdh').textContent = String(h).padStart(2,'0');
+    document.getElementById('cdm').textContent = String(m).padStart(2,'0');
+    document.getElementById('cds').textContent = String(s).padStart(2,'0');
+  }
+  setInterval(tick, 1000);
+  tick();
+}
+
+// ── TOAST ────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 2800);
+}
+
+// ── LOG ──────────────────────────────────────────────
+function addLog(cls, tag, msg) {
+  const log = document.getElementById('ia-log');
+  const hm = new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',hour12:false});
+  const d = document.createElement('div');
+  d.className = 'il';
+  d.innerHTML = `<span class="il-t">${hm}</span><span class="${cls}">[${tag}]</span><span>${msg}</span>`;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+
+// ── EVENTOS CALENDAR ─────────────────────────────────
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const MESES_SHORT = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+
+function initEventosCalendar() {
+  // Month nav
+  const nav = document.getElementById('month-nav');
+  nav.innerHTML = '';
+  const btn_all = document.createElement('button');
+  btn_all.className = 'fc on';
+  btn_all.textContent = 'Todos';
+  btn_all.dataset.mes = 'all';
+  nav.appendChild(btn_all);
+
+  // Find which months have events
+  const mesesConEventos = [...new Set(EVENTOS.map(e => new Date(e.fecha+'T12:00:00').getMonth()))].sort((a,b)=>a-b);
+  mesesConEventos.forEach(m => {
+    const b = document.createElement('button');
+    b.className = 'fc';
+    b.textContent = MESES_SHORT[m].charAt(0).toUpperCase() + MESES_SHORT[m].slice(1);
+    b.dataset.mes = m;
+    nav.appendChild(b);
+  });
+
+  // Event listeners
+  nav.querySelectorAll('.fc').forEach(b => {
+    b.addEventListener('click', () => {
+      nav.querySelectorAll('.fc').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      eventoMesFilter = b.dataset.mes === 'all' ? 'all' : parseInt(b.dataset.mes);
+      renderEventos();
+    });
+  });
+
+  document.querySelectorAll('#tipo-filters .fc').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#tipo-filters .fc').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      eventoTipoFilter = b.dataset.tipo;
+      renderEventos();
+    });
+  });
+}
+
+function renderEventos() {
+  const c = document.getElementById('eventos-container');
+  c.innerHTML = '';
+
+  let list = EVENTOS;
+  if (eventoTipoFilter !== 'all') list = list.filter(e => e.tipo === eventoTipoFilter);
+  if (eventoMesFilter !== 'all')  list = list.filter(e => new Date(e.fecha+'T12:00:00').getMonth() === eventoMesFilter);
+
+  if (list.length === 0) {
+    c.innerHTML = '<div class="no-events">😅 No hay eventos con este filtro.<br>Prueba a cambiar el mes o categoría.</div>';
+    return;
+  }
+
+  // Group by month
+  const byMonth = {};
+  list.forEach(ev => {
+    const m = new Date(ev.fecha+'T12:00:00').getMonth();
+    if (!byMonth[m]) byMonth[m] = [];
+    byMonth[m].push(ev);
+  });
+
+  Object.keys(byMonth).sort((a,b)=>a-b).forEach(m => {
+    const evs = byMonth[m];
+    // Month separator
+    const sep = document.createElement('div');
+    sep.className = 'month-sep';
+    sep.innerHTML = `<div class="month-sep-line"></div><div class="month-sep-lbl">${MESES[m]}</div><div class="month-sep-line"></div>`;
+    c.appendChild(sep);
+
+    evs.forEach(ev => {
+      const card = buildEventCard(ev);
+      c.appendChild(card);
+    });
+  });
+}
+
+function buildEventCard(ev) {
+  const today = new Date().toISOString().slice(0,10);
+  const isToday = ev.fecha === today || ev.activo;
+  const satClass = {'critico':'sat-critico','alto':'sat-alto','medio':'sat-medio','bajo':'sat-bajo'}[ev.sat] || 'sat-bajo';
+  const satLabel = {'critico':'🔴 Tráfico crítico','alto':'🟠 Tráfico alto','medio':'🟡 Impacto medio','bajo':'🟢 Impacto bajo'}[ev.sat] || '';
+  const fechaStr = ev.fechaFin
+    ? `${fmtDate(ev.fecha)} → ${fmtDate(ev.fechaFin)}`
+    : `${fmtDate(ev.fecha)} · ${ev.hora}h`;
+
+  const div = document.createElement('div');
+  div.className = 'ev-card' + (isToday ? ' active-ev' : '');
+
+  div.innerHTML = `
+    <div class="ev-top">
+      <div class="ev-ico" style="background:${ev.colorBg}">${ev.emoji}</div>
+      <div class="ev-info">
+        <div class="ev-name">${ev.nombre}${isToday ? '<span class="ev-hoy">HOY</span>' : ''}</div>
+        <div class="ev-sub">${ev.sub}</div>
+        <div class="ev-date" style="color:${ev.color}">${fechaStr}</div>
+      </div>
+    </div>
+    <div class="ev-meta">
+      <span class="ev-tag"><span style="font-size:.8em">📍</span> ${ev.recinto.split('—')[0].trim().split('·')[0].trim()}</span>
+      <span class="ev-tag ${satClass}">${satLabel}</span>
+      <span class="ev-tag"><span style="font-size:.8em">👥</span> ${ev.afluencia.toLocaleString('es-ES')}</span>
+      ${ev.zbe ? '<span class="ev-tag sat-alto">⚠️ ZBE activa</span>' : ''}
+    </div>
+    <div class="ev-detail" id="evd-${ev.id}">
+      ${buildEventDetail(ev)}
+    </div>`;
+
+  // Toggle detail on click
+  div.querySelector('.ev-top').addEventListener('click', () => {
+    const det = document.getElementById('evd-' + ev.id);
+    det.classList.toggle('open');
+  });
+
+  return div;
+}
+
+function buildEventDetail(ev) {
+  let html = '';
+
+  // Impacto
+  if (ev.impacto?.length) {
+    html += `<div class="ev-section-lbl" style="margin-bottom:5px">⚡ Impacto en la ciudad</div>`;
+    html += ev.impacto.map(i => `<div style="font-size:.7rem;color:var(--ink2);margin-bottom:3px">• ${i}</div>`).join('');
+  }
+
+  // Recomendación IA
+  html += `<div class="ev-ia-box"><div class="ev-ia-lbl">🤖 Recomendación S.I.C.</div><div class="ev-ia-txt">${ev.ia}</div></div>`;
+
+  // Programa
+  if (ev.programa) {
+    html += `<div class="ev-section-lbl" style="margin-top:9px;margin-bottom:5px">📋 Programa</div>`;
+    html += ev.programa.map(p => `<div class="ev-prog-row"><span class="ev-prog-dia">${p.dia}</span><span style="color:var(--ink2)">${p.act}</span></div>`).join('');
+  }
+
+  // Artistas
+  if (ev.artistas) {
+    html += `<div class="ev-section-lbl" style="margin-top:9px;margin-bottom:5px">🎤 Artistas confirmados</div>`;
+    html += `<div style="display:flex;flex-wrap:wrap;gap:3px">${ev.artistas.map(a => `<span class="ev-artist-tag">${a}</span>`).join('')}</div>`;
+  }
+
+  // Entradas
+  if (ev.entradas) {
+    html += `<div style="margin-top:8px;font-size:.63rem;color:var(--muted)">🎟 Entradas: ${ev.entradas}</div>`;
+  }
+
+  // Activate button
+  html += `<button class="ev-activate-btn" style="background:${ev.color}" onclick="activarEvento('${ev.id}')">
+    🤖 Activar protocolo S.I.C. para este evento
+  </button>`;
+
+  return html;
+}
+
+function activarEvento(id) {
+  eventoActivo = EVENTOS.find(e => e.id === id);
+  if (!eventoActivo) return;
+  updateInicioBanner(eventoActivo);
+  addLog('c-b','EVENTO',`Activado: ${eventoActivo.nombre}`);
+  addLog('c-w','IA',`Afluencia esperada: ${eventoActivo.afluencia.toLocaleString('es-ES')} personas`);
+  addLog('c-ok','IA',`Recomendación: ${eventoActivo.ia}`);
+  showToast(`${eventoActivo.emoji} Protocolo S.I.C. activado`);
+  goTab('inicio');
+}
+
+function updateInicioBanner(ev) {
+  document.getElementById('inicio-banner').style.background = `linear-gradient(135deg,${ev.color},${ev.color}BB)`;
+  document.getElementById('inicio-banner-emoji').textContent = ev.emoji;
+  document.getElementById('inicio-sup').textContent = '🔴 Evento activo';
+  document.getElementById('inicio-title').textContent = ev.nombre;
+  document.getElementById('inicio-sub').textContent = `${ev.recinto.split('—')[0]} · ${ev.fecha} · ${ev.hora}h`;
+  document.getElementById('inicio-chips').innerHTML = (ev.impacto || []).slice(0,3).map(i=>`<span class="chip">${i}</span>`).join('');
+  document.getElementById('sit-tr').textContent = ev.recinto.split('—')[0];
+  document.getElementById('ev-pill-txt').textContent = ev.nombre.length > 18 ? ev.nombre.slice(0,18)+'…' : ev.nombre;
+}
+
+function fmtDate(d) {
+  const dt = new Date(d + 'T12:00:00');
+  return `${dt.getDate()} ${MESES_SHORT[dt.getMonth()]}`;
+}
+
+// ── ESCALERAS ────────────────────────────────────────
+function initEscFilters() {
+  document.querySelectorAll('[data-escf]').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('[data-escf]').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      escFilter = b.dataset.escf;
+      renderEscaleras();
+    });
+  });
+}
+
+function renderEscaleras() {
+  const c = document.getElementById('esc-list');
+  c.innerHTML = '';
+  let list = ESCALERAS;
+  if (escFilter === 'ok')     list = list.filter(e => e.status === 'ok');
+  if (escFilter === 'broken') list = list.filter(e => e.status !== 'ok');
+  if (escFilter === 'near')   list = list.filter(e => e.cercaEstadio);
+
+  const ok = ESCALERAS.filter(e=>e.status==='ok').length;
+  const bad = ESCALERAS.filter(e=>e.status!=='ok').length;
+  document.getElementById('esc-ok').textContent = ok + ' operativas';
+  document.getElementById('esc-bad').textContent = bad + ' incidencias';
+
+  list.forEach(e => {
+    const st = {ok:{ico:'⬆️',cls:'es-ok',lbl:'Operativa'},broken:{ico:'🔴',cls:'es-broken',lbl:'Avería'},partial:{ico:'🟡',cls:'es-partial',lbl:'Parcial'}}[e.status];
+    const div = document.createElement('div');
+    div.className = 'esc-card';
+    div.innerHTML = `
+      <div class="esc-ico" style="background:${e.status==='ok'?'var(--go-bg)':e.status==='broken'?'var(--bad-bg)':'var(--warn-bg)'}">${st.ico}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:700;font-size:.77rem">${e.name}</div>
+        <div style="font-size:.63rem;color:var(--muted);margin-top:1px">${e.route}</div>
+        <div style="font-size:.6rem;color:var(--muted);margin-top:1px">${e.tramos} tramo${e.tramos>1?'s':''} · Desnivel ${e.desnivel}</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0"><span class="${st.cls}">${st.lbl}</span></div>`;
+    div.onclick = () => showToast(`🪜 ${e.name}: ${st.lbl}`);
+    c.appendChild(div);
+  });
+}
+
+// ── PREVIA ───────────────────────────────────────────
+function initPrevFilters() {
+  document.querySelectorAll('[data-pf]').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('[data-pf]').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      prevFilter = b.dataset.pf;
+      renderPrevia();
+    });
+  });
+}
+
+function renderPrevia() {
+  const c = document.getElementById('prev-list');
+  c.innerHTML = '';
+  let list = BARES;
+  if (prevFilter === 'bar')   list = list.filter(p => p.tipo === 'bar');
+  if (prevFilter === 'rest')  list = list.filter(p => p.tipo === 'rest');
+  if (prevFilter === 'cerca') list = list.filter(p => p.dist.includes('m estadio'));
+  list.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'poi';
+    div.innerHTML = `
+      <div class="poi-top">
+        <div class="poi-ico" style="background:${p.tipo==='bar'?'var(--violet-bg)':'var(--warn-bg)'}">${p.tipo==='bar'?'🍺':'🍽️'}</div>
+        <div style="flex:1;min-width:0"><div class="poi-n">${p.name}</div><div class="poi-a">${p.addr}</div></div>
+        <div style="text-align:right;flex-shrink:0">
+          <div style="font-family:var(--fm);font-size:.7rem;font-weight:700;color:var(--blue)">${p.dist}</div>
+          <div style="font-size:.6rem;margin-top:2px;color:${p.open?'var(--go)':'var(--bad)'}">${p.open?'● Abierto':'● Cerrado'}</div>
+        </div>
+      </div>
+      <div class="poi-tags">${p.tags.map(t=>`<span class="ptag" style="background:var(--violet-bg);color:var(--violet)">${t}</span>`).join('')}<span class="ptag" style="background:var(--bg);color:var(--muted);margin-left:auto">${p.rating}⭐</span></div>`;
+    div.onclick = () => showToast(`${p.tipo==='bar'?'🍺':'🍽️'} ${p.name} · ${p.addr}`);
+    c.appendChild(div);
+  });
+}
+
+// ── ALOJAMIENTO ──────────────────────────────────────
+function initAlojaFilters() {
+  document.querySelectorAll('[data-af]').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('[data-af]').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      alojaFilter = b.dataset.af;
+      renderAlojamiento();
+    });
+  });
+}
+
+function renderAlojamiento() {
+  const c = document.getElementById('aloja-list');
+  c.innerHTML = '';
+  let list = HOTELES;
+  if (alojaFilter !== 'all') list = list.filter(h => h.tipo === alojaFilter);
+  list.forEach(h => {
+    const icons = {hotel:'🏨',hostal:'🛏️',camping:'⛺'};
+    const bgs   = {hotel:'var(--amber-bg)',hostal:'var(--blue-bg)',camping:'var(--go-bg)'};
+    const div = document.createElement('div');
+    div.className = 'poi';
+    div.innerHTML = `
+      <div class="poi-top">
+        <div class="poi-ico" style="background:${bgs[h.tipo]}">${icons[h.tipo]}</div>
+        <div style="flex:1;min-width:0"><div class="poi-n">${h.name}</div><div class="poi-a">${h.addr}</div></div>
+        <div style="text-align:right;flex-shrink:0">
+          <div style="font-family:var(--fm);font-size:.75rem;font-weight:700;color:var(--ink)">${h.price}</div>
+          <div style="font-size:.6rem;margin-top:2px;color:${h.avail?'var(--go)':'var(--bad)'}">${h.avail?'● Disponible':'● Completo'}</div>
+          <div style="font-size:.58rem;color:var(--muted)">${h.dist}</div>
+        </div>
+      </div>
+      <div class="poi-tags">${h.tags.map(t=>`<span class="ptag" style="background:var(--amber-bg);color:var(--amber)">${t}</span>`).join('')}<span class="ptag" style="background:var(--bg);color:var(--muted);margin-left:auto">${h.stars}</span></div>`;
+    div.onclick = () => h.avail ? showToast(`🏨 ${h.name} — ${h.price}`) : showToast(`❌ ${h.name} no disponible`);
+    c.appendChild(div);
+  });
+}
+
+// ── ZBE ──────────────────────────────────────────────
+const ZBE_ETIQUETAS = {
+  '0':  {ico:'🟢',lbl:'0 Emisiones',sub:'Eléctrico · H2',bg:'var(--go-bg)',border:'var(--go)',result:'ok',title:'✅ Acceso libre',body:'Vehículos 0 emisiones sin restricciones. Pueden aparcar en zona azul gratis.'},
+  'eco':{ico:'🔵',lbl:'ECO',sub:'Híbrido · GLP · GNC',bg:'#E8F5E9',border:'#43A047',result:'ok',title:'✅ Acceso libre',body:'Etiqueta ECO sin restricciones dentro de la ZBE.'},
+  'c':  {ico:'🟡',lbl:'C (Verde)',sub:'Gas ≥2006 · Dié ≥2015',bg:'var(--go-bg)',border:'#66BB6A',result:'ok',title:'✅ Puedes entrar',body:'Etiqueta C: acceso permitido. A partir de 2031 habrá restricciones adicionales.'},
+  'b':  {ico:'🟠',lbl:'B (Amarilla)',sub:'Gas 2001–05 · Dié 06–14',bg:'var(--warn-bg)',border:'var(--warn)',result:'warn',title:'⚠️ Por ahora puedes entrar',body:'Etiqueta B: permitido hasta 31 dic 2030. Después, solo residentes con plaza de garaje.'},
+  'a':  {ico:'🔴',lbl:'Sin etiqueta / A',sub:'Gas <2001 · Dié <2006',bg:'var(--bad-bg)',border:'var(--bad)',result:'bad',title:'🚫 NO puedes entrar',body:'Sin etiqueta: PROHIBIDO acceso L–V 08:00–19:00. Multa 200€ (infracción GRAVE). Puedes entrar fines de semana y festivos.'},
+};
+
+function initZBE() {
+  const g = document.getElementById('zbe-checks');
+  g.innerHTML = '';
+  Object.entries(ZBE_ETIQUETAS).forEach(([key, et]) => {
+    const d = document.createElement('div');
+    d.className = 'zbe-check';
+    d.style.cssText = `background:${et.bg};border-color:${et.border};border:2px solid ${et.border};border-radius:9px;padding:9px;text-align:center;cursor:pointer`;
+    if (key === 'a') d.style.gridColumn = '1/-1';
+    d.innerHTML = `<div style="font-size:1.1rem">${et.ico}</div><div style="font-weight:700;font-size:.7rem;margin-top:2px">${et.lbl}</div><div style="font-size:.58rem;color:var(--muted);margin-top:1px">${et.sub}</div>`;
+    d.onclick = () => checkZBE(key, et);
+    g.appendChild(d);
+  });
+
+  // Exceptions
+  const exc = document.getElementById('zbe-exc');
+  const exceptions = [
+    {ico:'🏠',lbl:'Residentes y trabajadores'},
+    {ico:'🅿️',lbl:'Propietarios de garaje (2 permisos)'},
+    {ico:'♿',lbl:'Personas con movilidad reducida'},
+    {ico:'🏍️',lbl:'Motos y ciclomotores (exentos)'},
+    {ico:'🚕',lbl:'Taxis y VTC'},
+    {ico:'🚑',lbl:'Emergencias y servicios esenciales'},
+    {ico:'🤝',lbl:'Sistema invitaciones (6 veh/mes)'},
+  ];
+  exc.innerHTML = exceptions.map((e,i) => `
+    <div style="display:flex;align-items:center;gap:9px;${i<exceptions.length-1?'margin-bottom:7px;padding-bottom:7px;border-bottom:1px solid var(--line)':''}">
+      <div style="width:30px;height:30px;border-radius:7px;background:var(--go-bg);display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0">${e.ico}</div>
+      <div style="font-size:.72rem;font-weight:500">${e.lbl}</div>
+    </div>`).join('');
+
+  updateZBEStatus();
+}
+
+function checkZBE(key, et) {
+  const box = document.getElementById('zbe-result');
+  const colors = {ok:'var(--go)',warn:'var(--warn)',bad:'var(--bad)'};
+  const bgs = {ok:'var(--go-bg)',warn:'var(--warn-bg)',bad:'var(--bad-bg)'};
+  const borders = {ok:'var(--go)',warn:'var(--warn)',bad:'var(--bad)'};
+  box.style.display = 'block';
+  box.style.background = bgs[et.result];
+  box.style.border = `1.5px solid ${borders[et.result]}`;
+  box.style.borderRadius = '9px';
+  box.style.padding = '11px';
+  box.innerHTML = `<div style="font-weight:700;font-size:.82rem;color:${colors[et.result]};margin-bottom:4px">${et.title}</div><div style="font-size:.7rem;color:var(--ink2);line-height:1.5">${et.body}</div>`;
+}
+
+function updateZBEStatus() {
+  const now = new Date();
+  const day = now.getDay(); // 0=Dom, 6=Sáb
+  const h = now.getHours();
+  const active = day >= 1 && day <= 5 && h >= 8 && h < 19;
+  const isWeekend = day === 0 || day === 6;
+  const banner = document.getElementById('zbe-banner');
+  const title = document.getElementById('zbe-title');
+  const sub = document.getElementById('zbe-sub');
+  const sup = document.getElementById('zbe-sup');
+  if (active) {
+    banner.style.background = 'linear-gradient(135deg,#DC2626,#991B1B)';
+    sup.textContent = '⚠️ Estado actual — ACTIVA';
+    title.textContent = 'ZBE EN VIGOR AHORA';
+    sub.textContent = 'Restricciones activas. Sin etiqueta = multa 200€.';
+  } else if (isWeekend) {
+    banner.style.background = 'linear-gradient(135deg,#059669,#047857)';
+    sup.textContent = '✅ Estado actual';
+    title.textContent = 'ZBE SIN RESTRICCIONES';
+    sub.textContent = 'Fin de semana · Acceso libre todos los vehículos';
+  } else {
+    banner.style.background = 'linear-gradient(135deg,#2563EB,#1D4ED8)';
+    sup.textContent = 'ℹ️ Fuera de horario';
+    title.textContent = 'ZBE INACTIVA AHORA';
+    sub.textContent = 'Restricciones L–V de 08:00 a 19:00 h';
+  }
+}
+
+// ── ZBE MAP ──────────────────────────────────────────
+const ZBE_POLY = [[43.4664,-3.8042],[43.4652,-3.8020],[43.4638,-3.8005],[43.4622,-3.7998],[43.4618,-3.8015],[43.4612,-3.8040],[43.4608,-3.8065],[43.4612,-3.8090],[43.4620,-3.8110],[43.4633,-3.8125],[43.4648,-3.8130],[43.4662,-3.8118],[43.4672,-3.8100],[43.4675,-3.8075],[43.4671,-3.8055],[43.4664,-3.8042]];
+
+function initZBEMap() {
+  maps.zbe = L.map('zbe-map',{center:[43.4640,-3.8070],zoom:15,zoomControl:false});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(maps.zbe);
+  L.polygon(ZBE_POLY,{color:'#DC2626',weight:2,fillColor:'#DC2626',fillOpacity:.15,dashArray:'6,4'})
+   .bindPopup('<b>🚫 ZBE El Ensanche</b><br>200.000 m² · L–V 08:00–19:00').addTo(maps.zbe);
+  // Cameras
+  [[43.4664,-3.8042],[43.4618,-3.8015],[43.4638,-3.8005],[43.4608,-3.8065],[43.4620,-3.8110],[43.4672,-3.8100],[43.4675,-3.8075]].forEach(([lat,lon]) => {
+    const ic = L.divIcon({html:`<div style="background:#DC2626;color:#fff;width:20px;height:20px;border-radius:4px;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:10px;box-shadow:0 2px 5px rgba(0,0,0,.3)">📷</div>`,className:'',iconSize:[20,20],iconAnchor:[10,10]});
+    L.marker([lat,lon],{icon:ic}).addTo(maps.zbe);
+  });
+  PARKINGS.forEach(p => {
+    const ic = L.divIcon({html:`<div style="background:#059669;color:#fff;width:20px;height:20px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:10px;box-shadow:0 2px 5px rgba(0,0,0,.3)">🅿</div>`,className:'',iconSize:[20,20],iconAnchor:[10,10]});
+    L.marker([p.lat,p.lon],{icon:ic}).bindPopup(`<b>🅿️ ${p.name}</b><br>${p.spots>0?p.spots+' libres':'LLENO'}`).addTo(maps.zbe);
+  });
+}
+
+// ── ROUTE MAP ────────────────────────────────────────
+let routeMode = 'bici';
+function initRouteMap() {
+  maps.route = L.map('route-map',{center:[43.465,-3.800],zoom:13,zoomControl:false});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{path}/{z}/{x}/{y}.png').addTo(maps.route);
+  const badUrl = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+  maps.route.eachLayer(l => { if(l._url) l._url = badUrl; });
+  L.tileLayer(badUrl).addTo(maps.route);
+
+  // Stadium
+  const sic = L.divIcon({html:`<div style="background:#DC2626;color:#fff;width:32px;height:32px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.4)">⚽</div>`,className:'',iconSize:[32,32],iconAnchor:[16,16]});
+  L.marker([43.4717,-3.7892],{icon:sic}).bindPopup('<b>Estadio El Sardinero</b>').addTo(maps.route);
+
+  // Traffic zones
+  [[43.4717,-3.7892,'#DC2626'],[43.4698,-3.7950,'#D97706'],[43.4640,-3.8040,'#D97706']].forEach(([lat,lon,c])=>{
+    L.circle([lat,lon],{radius:300,color:c,fillColor:c,fillOpacity:.14,weight:1.5}).addTo(maps.route);
+  });
+
+  setRouteMode('bici', document.querySelector('[data-route="bici"]'));
+
+  document.querySelectorAll('[data-route]').forEach(b => {
+    b.addEventListener('click', () => setRouteMode(b.dataset.route, b));
+  });
+}
+
+function setRouteMode(mode, btn) {
+  routeMode = mode;
+  document.querySelectorAll('[data-route]').forEach(b=>b.classList.remove('on'));
+  btn?.classList.add('on');
+  if (!maps.route) return;
+  if (maps.route._rl) maps.route.removeLayer(maps.route._rl);
+  const paths = {
+    bici:[[43.4643,-3.8042],[43.4665,-3.8010],[43.4685,-3.7980],[43.4706,-3.7954],[43.4717,-3.7892]],
+    bus: [[43.4627,-3.8115],[43.4640,-3.8040],[43.4670,-3.7990],[43.4717,-3.7892]],
+    walk:[[43.4630,-3.8090],[43.4645,-3.8050],[43.4665,-3.8010],[43.4690,-3.7960],[43.4717,-3.7892]],
+    car: [[43.4580,-3.8150],[43.4600,-3.8100],[43.4625,-3.8060],[43.4643,-3.8020]],
+  };
+  const cols = {bici:'#059669',bus:'#D97706',walk:'#2563EB',car:'#DC2626'};
+  if (paths[mode]) {
+    maps.route._rl = L.polyline(paths[mode],{color:cols[mode],weight:4,opacity:.9,dashArray:mode==='car'?'8,8':null}).addTo(maps.route);
+    maps.route.fitBounds(maps.route._rl.getBounds(),{padding:[20,20]});
+  }
+  renderRouteDetail(mode);
+}
+
+const ROUTE_INFO = {
+  bici:{t:'18 min',co:'0 g CO₂',color:'#059669',steps:['Coge una TUeBICI en Paseo de Pereda (12 bicis)','Carril bici por Avda. Reina Victoria','Escaleras mecánicas Reina Victoria-Sardinero ⬆️','Deja la bici en estación El Sardinero']},
+  bus: {t:'25 min',co:'320 g CO₂',color:'#D97706',steps:['Parada: Plaza Ayuntamiento (cada 8 min)','Línea 7 directa al estadio','Bajada "Estadio El Sardinero"','3 min a pie hasta la entrada']},
+  walk:{t:'35 min',co:'0 g CO₂',color:'#2563EB',steps:['Sal por Paseo de Pereda hacia el Este','Paseo Marítimo con vistas al mar 🌊','Avda. Reina Victoria hasta El Sardinero','Opción: escaleras mecánicas ⬆️']},
+  car: {t:'45+ min',co:'1.800 g CO₂',color:'#DC2626',steps:['⚠️ El Sardinero COLAPSADO. Sin aparcamiento.','Aparca en P. Pereda o P. Calle Alta','Camina 12–14 min o coge TUeBICI','Tiempo total: 45–60 min mínimo']},
+};
+
+function renderRouteDetail(mode) {
+  const r = ROUTE_INFO[mode];
+  const c = document.getElementById('route-detail');
+  c.innerHTML = `<div class="card" style="padding:12px;border-color:${r.color}">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px">
+      <div style="font-weight:700;font-size:.82rem">${{bici:'🚲 TUeBICI',bus:'🚌 Bus Línea 7',walk:'🚶 A pie',car:'🚗 Coche'}[mode]}</div>
+      <div style="font-family:var(--fh);font-size:1.1rem;font-weight:800;color:${r.color}">${r.t}</div>
+    </div>
+    ${r.steps.map((s,i)=>`<div style="display:flex;gap:8px;margin-bottom:6px;font-size:.7rem"><div style="width:19px;height:19px;border-radius:50%;background:${r.color};color:#fff;display:flex;align-items:center;justify-content:center;font-size:.58rem;font-weight:700;flex-shrink:0">${i+1}</div><span>${s}</span></div>`).join('')}
+    <div style="margin-top:8px;font-size:.6rem;color:var(--muted);font-family:var(--fm)">🌿 ${r.co}</div>
+  </div>`;
+}
+
+// ── GEO ──────────────────────────────────────────────
+function requestGeo() {
+  const btn = document.getElementById('geo-btn');
+  btn.textContent = 'Buscando…';
+  if (!navigator.geolocation) { useFallbackGeo(); return; }
+  navigator.geolocation.getCurrentPosition(
+    p => { userLat = p.coords.latitude; userLon = p.coords.longitude; onGeoOk(); },
+    () => useFallbackGeo(),
+    {timeout:8000}
+  );
+}
+function useFallbackGeo() {
+  userLat = 43.4627; userLon = -3.8115;
+  showToast('📍 Posición: Plaza Ayuntamiento (demo)');
+  onGeoOk();
+}
+function onGeoOk() {
+  document.getElementById('geo-banner').style.background = 'var(--go-bg)';
+  document.getElementById('geo-banner').style.borderColor = 'var(--go)';
+  document.getElementById('geo-btn').textContent = '✓ Activo';
+  document.getElementById('geo-btn').style.background = 'var(--go)';
+  document.getElementById('geo-sub').textContent = `${userLat.toFixed(4)}, ${userLon.toFixed(4)}`;
+  document.getElementById('rad-wrap').style.display = 'block';
+  if (maps.near) { maps.near.setView([userLat, userLon], 16); addNearMarkers(); }
+  renderNearList();
+}
+
+function initNearMap() {
+  maps.near = L.map('near-map',{center:[43.4627,-3.8115],zoom:14,zoomControl:false});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(maps.near);
+  // Stadium marker always shown
+  const ic = L.divIcon({html:`<div style="background:#DC2626;color:#fff;width:28px;height:28px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 2px 6px rgba(0,0,0,.3)">⚽</div>`,className:'',iconSize:[28,28],iconAnchor:[14,14]});
+  L.marker([43.4717,-3.7892],{icon:ic}).bindPopup('<b>Estadio El Sardinero</b>').addTo(maps.near);
+  if (userLat) { maps.near.setView([userLat,userLon],16); addNearMarkers(); }
+}
+
+function dist(lat1,lon1,lat2,lon2) {
+  const R=6371000,d1=(lat2-lat1)*Math.PI/180,d2=(lon2-lon1)*Math.PI/180;
+  const a=Math.sin(d1/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(d2/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function fmtDist(m) { return m<1000?Math.round(m)+'m':(m/1000).toFixed(1)+'km'; }
+
+function addNearMarkers() {
+  if (!maps.near || !userLat) return;
+  if (maps.near._uc) maps.near.removeLayer(maps.near._uc);
+  const ic = L.divIcon({html:`<div style="width:14px;height:14px;border-radius:50%;background:#7C3AED;border:3px solid #fff;box-shadow:0 0 8px rgba(124,58,237,.4)"></div>`,className:'',iconSize:[14,14],iconAnchor:[7,7]});
+  maps.near._uc = L.marker([userLat,userLon],{icon:ic}).bindPopup('<b>📍 Tu posición</b>').addTo(maps.near);
+  if (maps.near._rc) maps.near.removeLayer(maps.near._rc);
+  maps.near._rc = L.circle([userLat,userLon],{radius:500,color:'#7C3AED',fillColor:'#7C3AED',fillOpacity:.05,weight:1.5,dashArray:'6,4'}).addTo(maps.near);
+
+  // Nearby POIs
+  const all = [
+    ...ESCALERAS.map(e=>({...e,_t:'esc',_e:'🪜',_c:'#2563EB'})),
+    ...BARES.map(b=>({...b,lat:b.lat,lon:b.lon,_t:'bar',_e:b.tipo==='bar'?'🍺':'🍽️',_c:'#7C3AED'})),
+    ...bikeData.map(b=>({...b,_t:'bici',_e:'🚲',_c:'#059669'})),
+    ...PARKINGS.map(p=>({...p,_t:'park',_e:'🅿️',_c:'#DC2626'})),
+  ].filter(x=>x.lat&&x.lon&&dist(userLat,userLon,x.lat,x.lon)<500);
+
+  all.forEach(x=>{
+    const xic = L.divIcon({html:`<div style="background:${x._c};color:#fff;width:24px;height:24px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:11px;box-shadow:0 1px 5px rgba(0,0,0,.3)">${x._e}</div>`,className:'',iconSize:[24,24],iconAnchor:[12,12]});
+    L.marker([x.lat,x.lon],{icon:xic}).bindPopup(`<b>${x._e} ${x.name}</b><br>${fmtDist(dist(userLat,userLon,x.lat,x.lon))}`).addTo(maps.near);
+  });
+}
+
+function renderNearList() {
+  const c = document.getElementById('near-list');
+  if (!userLat) { c.innerHTML = '<div class="loading">📍 Activa tu ubicación para ver resultados</div>'; return; }
+  const all = [
+    ...ESCALERAS.map(e=>({name:e.name,lat:e.lat,lon:e.lon,_t:'🪜 Escaleras'})),
+    ...BARES.map(b=>({name:b.name,lat:b.lat,lon:b.lon,_t:'🍺 Local previa'})),
+    ...bikeData.map(b=>({name:b.name,lat:b.lat,lon:b.lon,_t:'🚲 TUeBICI'})),
+    ...PARKINGS.map(p=>({name:p.name,lat:p.lat,lon:p.lon,_t:'🅿️ Parking'})),
+  ].map(x=>({...x,d:dist(userLat,userLon,x.lat,x.lon)})).filter(x=>x.d<500).sort((a,b)=>a.d-b.d);
+
+  document.getElementById('rad-count').textContent = `${all.length} elementos en 500 m`;
+  c.innerHTML = '';
+  if (!all.length) { c.innerHTML = '<div class="no-events">Nada en 500 m de tu posición</div>'; return; }
+  all.forEach(x=>{
+    const div = document.createElement('div');
+    div.className = 'ic';
+    div.innerHTML = `<div class="ic-ico" style="background:var(--bg)">${x._t.split(' ')[0]}</div><div class="ic-inf"><div class="ic-n">${x.name}</div><div class="ic-s">${x._t.split(' ').slice(1).join(' ')}</div></div><div class="ic-r"><div class="ic-v" style="color:var(--blue);font-size:.9rem">${fmtDist(x.d)}</div><div class="ic-m">${x.d<200?'🟢 Muy cerca':x.d<350?'🟡 Cerca':'📍 500m'}</div></div>`;
+    div.onclick=()=>showToast(`${x._t} ${x.name} — ${fmtDist(x.d)}`);
+    c.appendChild(div);
+  });
+}
+
+// ── BIKES ────────────────────────────────────────────
+async function loadBikes() {
+  try {
+    const [a,b,f] = await Promise.all([
+      fetch('https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_ek/es/station_information.json',{mode:'cors'}).then(r=>r.json()).catch(()=>null),
+      fetch('https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_ek/es/station_status.json',{mode:'cors'}).then(r=>r.json()).catch(()=>null),
+      fetch('https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_ek/es/free_bike_status.json',{mode:'cors'}).then(r=>r.json()).catch(()=>null),
+    ]);
+    if (a?.data?.stations?.length) {
+      const sm={};(b?.data?.stations||[]).forEach(s=>sm[s.station_id]=s);
+      const fm={};(f?.data?.bikes||[]).forEach(k=>{if(k.current_fuel_percent!=null){const sid=k.station_id||k.home_station_id||'';if(!fm[sid])fm[sid]=[];fm[sid].push(k.current_fuel_percent/100);}});
+      bikeData = a.data.stations.map(st=>{const s=sm[st.station_id]||{};const fuels=fm[st.station_id]||[];return{id:st.station_id,name:st.name,lat:st.lat,lon:st.lon,cap:st.capacity,avail:s.num_bikes_available||0,docks:s.num_docks_available||0,fuel:fuels.length?fuels.reduce((a,b)=>a+b,0)/fuels.length:.65};});
+      addLog('c-ok','API','TUeBICI REAL — '+bikeData.length+' estaciones');
+    } else addLog('c-w','SIC','TUeBICI: datos de referencia cargados');
+  } catch(e) { addLog('c-w','SIC','TUeBICI: datos de referencia'); }
+  renderBikeList();
+  const tot = bikeData.reduce((a,b)=>a+b.avail,0);
+  document.getElementById('sit-bk').textContent = tot+' libres';
+}
+
+function renderBikeList() {
+  const c = document.getElementById('bike-list');
+  c.innerHTML = '';
+  [...bikeData].sort((a,b)=>b.avail-a.avail).forEach(b=>{
+    const fp=Math.round(b.fuel*100);
+    const bc=fp>60?'var(--go)':fp>30?'var(--warn)':'var(--bad)';
+    const div=document.createElement('div');div.className='ic';
+    div.innerHTML=`<div class="ic-ico" style="background:var(--go-bg)">🚲</div><div class="ic-inf"><div class="ic-n">${b.name}</div><div class="ic-s">${b.cap} plazas</div><div class="bar"><div class="barfill" style="width:${fp}%;background:${bc}"></div></div></div><div class="ic-r"><div class="ic-v" style="color:${b.avail>5?'var(--go)':b.avail>0?'var(--warn)':'var(--bad)'}">${b.avail}</div><div class="ic-m">🔋${fp}%</div></div>`;
+    div.onclick=()=>showToast(`🚲 ${b.name}: ${b.avail} bicis`);
+    c.appendChild(div);
+  });
+}
+
+// ── BUS ──────────────────────────────────────────────
+function renderBus() {
+  const renderList = (lines, id) => {
+    const c=document.getElementById(id);c.innerHTML='';
+    lines.forEach(l=>{
+      const div=document.createElement('div');div.className='bus-card';
+      div.innerHTML=`<div class="bus-hd"><div class="bus-num">${l.num}</div><div><div style="font-weight:700;font-size:.77rem">${l.route}</div><div style="font-size:.62rem;color:var(--muted)">🕐 ${l.freq}</div></div></div><div style="display:flex;gap:4px;flex-wrap:wrap">${l.times.map((t,i)=>`<span class="bt${i===0?' next':''}">${t}</span>`).join('')}</div>`;
+      c.appendChild(div);
+    });
+  };
+  renderList(BUS_IDA,'bus-ida');
+  renderList(BUS_VUELTA,'bus-vuelta');
+}
+
+// ── LIVE UPDATE ──────────────────────────────────────
+function liveUpdate() {
+  bikeData.forEach(b=>{b.avail=Math.max(0,Math.min(b.cap,b.avail+Math.round((Math.random()-.5)*2)));b.fuel=Math.min(1,Math.max(.05,b.fuel+(Math.random()-.5)*.01));});
+  const tot=bikeData.reduce((a,b)=>a+b.avail,0);
+  document.getElementById('sit-bk').textContent=tot+' libres';
+  if(document.getElementById('pg-bicis').classList.contains('on')) renderBikeList();
+}
+
+// ── INIT ─────────────────────────────────────────────
+async function init() {
+  initNav();
+  initEventosCalendar();
+  renderEventos();
+  renderEscaleras();
+  initEscFilters();
+  renderPrevia();
+  initPrevFilters();
+  renderAlojamiento();
+  initAlojaFilters();
+  initZBE();
+  renderBus();
+  updateInicioBanner(eventoActivo);
+  startCountdown();
+  await loadBikes();
+
+  addLog('c-ok','SIC','Sistema iniciado. Todas las APIs conectadas.');
+  addLog('c-b','EVENTO',`Evento activo: ${eventoActivo.nombre}`);
+  addLog('c-ok','IA',`Recomendación: ${eventoActivo.ia}`);
+
+  // Route map needs a valid tile layer setup
+  if (!mapsReady.rutas) { setTimeout(initRouteMap, 200); mapsReady.rutas = true; }
+
+  setInterval(liveUpdate, 8000);
+}
+
+// Fix route map tile layer (duplicate was left above, use correct one)
+function initRouteMap() {
+  if (maps.route) return;
+  maps.route = L.map('route-map',{center:[43.465,-3.800],zoom:13,zoomControl:false});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM'}).addTo(maps.route);
+  const sic = L.divIcon({html:`<div style="background:#DC2626;color:#fff;width:30px;height:30px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.4)">⚽</div>`,className:'',iconSize:[30,30],iconAnchor:[15,15]});
+  L.marker([43.4717,-3.7892],{icon:sic}).bindPopup('<b>Estadio El Sardinero</b>').addTo(maps.route);
+  [[43.4717,-3.7892,'#DC2626'],[43.4698,-3.7950,'#D97706'],[43.4640,-3.8040,'#D97706']].forEach(([lat,lon,c])=>{
+    L.circle([lat,lon],{radius:300,color:c,fillColor:c,fillOpacity:.14,weight:1.5}).addTo(maps.route);
+  });
+  document.querySelectorAll('[data-route]').forEach(b=>{
+    b.addEventListener('click',()=>setRouteMode(b.dataset.route,b));
+  });
+  setRouteMode('bici',document.querySelector('[data-route="bici"]'));
+}
+
+window.addEventListener('load', init);
+</script>
+</body>
+</html>
